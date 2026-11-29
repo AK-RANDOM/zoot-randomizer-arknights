@@ -7,6 +7,7 @@ import ArtworkDownloadStatus from './ArtworkDownloadStatus'
 import type { OperatorDatasetController } from './useOperatorDataset'
 import type { AppTheme } from './rendererPersistence'
 import { GAME_LOCALE_LABELS } from '../../shared/gameLocalization'
+import CardActionSettings from './CardActionSettings'
 import {
   setDraftActionConfirmationPreference,
   useDraftActionConfirmationPreference,
@@ -97,6 +98,17 @@ export default function OptionsPanel({
             <option value="stronghold">Stronghold</option>
           </select>
         </label>
+      </div>
+
+      <div className="option-setting option-setting--compact">
+        <div className="option-setting__copy">
+          <strong>Card action buttons</strong>
+          <p>
+            Set the height and spacing of mini-card action buttons, or apply them to full-size cards
+            too. Cards with additional actions scroll inside the action overlay.
+          </p>
+        </div>
+        <CardActionSettings />
       </div>
 
       <div className="option-setting option-setting--compact">

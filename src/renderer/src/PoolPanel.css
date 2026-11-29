@@ -4,7 +4,7 @@
 }
 
 .pool-groups.pool-presentation--imageGrid .pool-entries {
-  grid-template-columns: repeat(auto-fill, 90px);
+  grid-template-columns: repeat(auto-fill, 100px);
   gap: 6px;
   padding: 5px;
 }
@@ -12,13 +12,13 @@
 .pool-presentation--imageGrid .pool-entry-shell--imageGrid,
 .pool-presentation--imageGrid .pool-entry--image {
   max-width: none;
-  width: 90px;
+  width: 100px;
   aspect-ratio: 1;
   border-radius: var(--operator-card-radius, 4px);
 }
 
 .pool-presentation--imageGrid .pool-entry-shell--imageGrid {
-  height: 90px;
+  height: 100px;
 }
 
 .pool-search-row,

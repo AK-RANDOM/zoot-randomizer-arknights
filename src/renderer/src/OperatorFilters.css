@@ -242,19 +242,19 @@
   min-height: 32px;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 960px) {
   .operator-filter-faction-matrix {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .operator-filter-class-selector {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .operator-filter-class-selector,
   .operator-filter-subclass-tiles,
   .operator-filter-faction-matrix {

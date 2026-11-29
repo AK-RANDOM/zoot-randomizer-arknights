@@ -3,7 +3,7 @@ import type { Operator } from '../../shared/operator'
 import ClassIcon from './ClassIcon'
 import useOverflowScroll from './useOverflowScroll'
 
-/** Shared 90px square presentation. The host supplies semantics and actions. */
+/** Shared 100px square presentation. The host supplies semantics and actions. */
 export default function MiniOperatorCard({
   operator,
   artwork,

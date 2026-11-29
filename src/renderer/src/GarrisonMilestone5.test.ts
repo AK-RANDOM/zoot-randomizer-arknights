@@ -52,7 +52,7 @@ describe('Garrison Squad M5 persistence and polish', () => {
   it('contains responsive and long-name polish for dense Garrison documents', () => {
     const css = read('./GarrisonSquadFeature.css')
     expect(css).toContain('text-overflow: ellipsis')
-    expect(css).toContain('@media (max-width: 820px)')
+    expect(css).toContain('@media (max-width: 960px)')
     expect(css).toContain('flex-wrap: wrap')
     expect(css).toContain('.garrison-conflict-summary-row')
   })

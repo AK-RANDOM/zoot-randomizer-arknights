@@ -237,7 +237,7 @@
   padding: 0;
 }
 
-@container dispatch-squad (max-width: 1050px) {
+@media (max-width: 960px) {
   .squad-panel .preset-toolbar,
   .squad-panel .preset-toolbar.is-opening__toolbar {
     grid-template-columns: 64px minmax(0, 1fr);
@@ -269,7 +269,7 @@
   }
 }
 
-@container dispatch-squad (max-width: 500px) {
+@media (max-width: 520px) {
   .squad-panel .mode-primary-actions {
     flex: 1 1 100%;
     width: 100%;

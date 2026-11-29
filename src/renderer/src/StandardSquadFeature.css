@@ -781,7 +781,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .preset-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -800,7 +800,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .main-tabs,
   .preset-actions,
   .section-actions {

@@ -35,6 +35,7 @@ const LEGACY_ARTWORK_PREFERENCE_KEY = 'arknights-randomizer:operator-artwork:v1'
 
 export type RulebookOrigin = 'built-in' | 'local' | 'imported'
 export type AppTheme = 'rhodes' | 'zoot' | 'stronghold'
+export type MiniCardTouchTargets = 'default' | 'minimum' | 'enhanced'
 
 export interface RulebookLibraryEntry {
   document: DraftRulebook
@@ -47,6 +48,10 @@ export interface RulebookLibraryEntry {
 export interface RendererPersistenceState {
   version: typeof RENDERER_PERSISTENCE_VERSION
   theme: AppTheme
+  miniCardTouchTargets: MiniCardTouchTargets
+  cardActionButtonHeight: number
+  cardActionButtonGap: number
+  cardActionApplyToFullSize: boolean
   operatorPreferences: OperatorPreferences
   squadPresets: StoredSquadPreset[]
   garrisons: Garrison[]
@@ -257,6 +262,10 @@ export function createDefaultRendererPersistenceState(): RendererPersistenceStat
   return {
     version: RENDERER_PERSISTENCE_VERSION,
     theme: 'rhodes',
+    miniCardTouchTargets: 'default',
+    cardActionButtonHeight: 35,
+    cardActionButtonGap: 8,
+    cardActionApplyToFullSize: false,
     operatorPreferences: createDefaultOperatorPreferences(),
     squadPresets: [],
     garrisons: [],
@@ -281,6 +290,28 @@ export function normalizeRendererPersistence(value: unknown): RendererPersistenc
     version: RENDERER_PERSISTENCE_VERSION,
     theme:
       candidate.theme === 'zoot' || candidate.theme === 'stronghold' ? candidate.theme : 'rhodes',
+    miniCardTouchTargets:
+      candidate.miniCardTouchTargets === 'minimum' || candidate.miniCardTouchTargets === 'enhanced'
+        ? candidate.miniCardTouchTargets
+        : 'default',
+    cardActionButtonHeight:
+      typeof candidate.cardActionButtonHeight === 'number' &&
+      Number.isFinite(candidate.cardActionButtonHeight)
+        ? Math.min(64, Math.max(24, Math.round(candidate.cardActionButtonHeight)))
+        : candidate.miniCardTouchTargets === 'minimum'
+          ? 24
+          : candidate.miniCardTouchTargets === 'enhanced'
+            ? 44
+            : 35,
+    cardActionButtonGap:
+      typeof candidate.cardActionButtonGap === 'number' &&
+      Number.isFinite(candidate.cardActionButtonGap)
+        ? Math.min(16, Math.max(0, Math.round(candidate.cardActionButtonGap)))
+        : candidate.miniCardTouchTargets === 'minimum' ||
+            candidate.miniCardTouchTargets === 'enhanced'
+          ? 4
+          : 8,
+    cardActionApplyToFullSize: candidate.cardActionApplyToFullSize === true,
     operatorPreferences: normalizeOperatorPreferences(candidate.operatorPreferences),
     squadPresets: normalizeSquadPresets(candidate.squadPresets),
     garrisons: normalizeGarrisons(candidate.garrisons),

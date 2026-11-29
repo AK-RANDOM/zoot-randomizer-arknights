@@ -1,0 +1,163 @@
+.viewport-preview {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 10001;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  color: #f3f3f3;
+  font-size: 13px;
+}
+
+.viewport-preview-controls {
+  display: grid;
+  gap: 10px;
+  width: min(320px, calc(100vw - 24px));
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  padding: 14px;
+  border: 1px solid #62626a;
+  border-radius: 8px;
+  background: #171719;
+  box-shadow: 0 6px 24px #0008;
+}
+
+.viewport-preview-controls p {
+  margin: 0;
+  color: #bcbcc4;
+  line-height: 1.4;
+}
+
+.viewport-preview-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.viewport-preview-widths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.viewport-preview-slider {
+  appearance: none;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 24px;
+  min-width: 0;
+  margin: 0;
+  accent-color: var(--app-accent, #f5ad2f);
+  cursor: ew-resize;
+  background: transparent;
+}
+
+.viewport-preview-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #62626a;
+}
+
+.viewport-preview-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: #62626a;
+}
+
+.viewport-preview-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--app-accent, #f5ad2f);
+}
+
+.viewport-preview-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--app-accent, #f5ad2f);
+}
+
+.viewport-preview-slider-wrap {
+  position: relative;
+  padding-bottom: 24px;
+}
+
+.viewport-preview-slider-marks {
+  position: absolute;
+  inset: 0 8px;
+  pointer-events: none;
+}
+
+.viewport-preview-slider-marks > span {
+  position: absolute;
+  top: 19px;
+  width: 1px;
+  height: 8px;
+  background: #bcbcc4;
+  color: #bcbcc4;
+}
+
+.viewport-preview-slider-marks small {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  font-size: 10px;
+  transform: translateX(-50%);
+}
+
+.viewport-preview-slider-marks > .is-active {
+  background: var(--app-accent, #f5ad2f);
+  color: var(--app-accent, #f5ad2f);
+}
+
+.viewport-preview button {
+  min-height: 36px;
+  border: 1px solid #62626a;
+  border-radius: 5px;
+  padding: 6px 8px;
+  background: #28282e;
+  color: #f3f3f3;
+}
+
+.viewport-preview-widths button {
+  display: grid;
+  gap: 3px;
+}
+
+.viewport-preview-widths small {
+  color: #bcbcc4;
+}
+
+.viewport-preview button[aria-pressed='true'],
+.viewport-preview-toggle {
+  border-color: var(--app-accent, #f5ad2f);
+}
+
+.viewport-preview button:focus-visible {
+  outline: 2px solid var(--app-accent, #f5ad2f);
+  outline-offset: 2px;
+}
+
+.viewport-preview-stage:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  background: #09090a;
+}
+
+.viewport-preview-stage iframe {
+  flex: none;
+  border: 0;
+  transform-origin: top center;
+  background: #111113;
+}

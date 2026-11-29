@@ -41,8 +41,8 @@ describe('Arknights account management panel', () => {
     expect(source).toContain('disconnect an active Arknights game')
     expect(source).toContain('are not saved')
     expect(styleSource).toContain('max-width: none')
-    expect(styleSource).toContain('white-space: nowrap')
-    expect(styleSource).toContain('@media (max-width: 1100px)')
+    expect(styleSource).toContain('white-space: normal')
+    expect(styleSource).toContain('@media (max-width: 960px)')
   })
 
   it('uses one shared bounding box for account info, ownership counts, and actions', () => {

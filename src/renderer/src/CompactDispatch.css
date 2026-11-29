@@ -1,9 +1,9 @@
 /* Curate-sized dispatch cards. Desktop and exported squad images keep portraits. */
-@media (max-width: 960px) {
+:where(:root[data-compact-cards='true']) {
   .squad-panel {
     overflow-x: visible;
     container: dispatch-squad / inline-size;
-    --compact-squad-card-size: 90px;
+    --compact-squad-card-size: 100px;
   }
 
   .squad-panel > .squad-grid--responsive,
@@ -31,8 +31,8 @@
 
   .operator-card.operator-card--portrait.operator-card--mini,
   :is(.draft-panel, .garrison-stage-editor) .draft-squad-avatar {
-    width: 90px;
-    height: 90px;
+    width: 100px;
+    height: 100px;
     aspect-ratio: 1;
     border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
     border-radius: var(--operator-card-radius, 4px);
@@ -184,8 +184,8 @@
 
   .draft-decision-plane {
     --draft-card-gap: 6px;
-    --draft-min-card-width: 90px;
-    --draft-max-card-width: 90px;
+    --draft-min-card-width: 100px;
+    --draft-max-card-width: 100px;
     gap: 6px;
   }
 
@@ -248,13 +248,13 @@
 
   .draft-decision-offer-grid,
   .draft-decision-side-rail {
-    grid-template-columns: repeat(auto-fit, 90px);
+    grid-template-columns: repeat(auto-fit, 100px);
     justify-content: center;
   }
 
   .draft-panel .draft-decision-plane {
     display: flex;
-    max-width: calc(var(--draft-strip-count) * 90px + (var(--draft-strip-count) - 1) * 6px);
+    max-width: calc(var(--draft-strip-count) * 100px + (var(--draft-strip-count) - 1) * 6px);
     gap: 6px;
   }
 
@@ -263,15 +263,15 @@
   }
 
   .draft-panel .draft-decision-plane .operator-card--mini {
-    width: 90px;
-    height: 90px;
+    width: 100px;
+    height: 100px;
   }
 
   .draft-decision-plane .draft-forfeit-surface,
   .draft-decision-plane .draft-hold-surface {
     box-sizing: border-box;
-    width: 90px;
-    height: 90px;
+    width: 100px;
+    height: 100px;
     aspect-ratio: 1;
     padding: 0;
     border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
@@ -331,7 +331,7 @@
   }
 
   :is(.draft-panel, .garrison-stage-editor) .draft-squad-layout--with-capacity {
-    --compact-squad-card-size: 90px;
+    --compact-squad-card-size: 100px;
     width: max-content;
     max-width: 100%;
     grid-template-columns: max-content var(--compact-squad-card-size);
@@ -495,7 +495,7 @@
     border: 0;
   }
 
-  @container dispatch-squad (width < 570px) {
+  @container dispatch-squad (width < 630px) {
     .squad-grid--responsive,
     .draft-squad-layout {
       --compact-squad-columns: 4;
@@ -503,7 +503,7 @@
     }
   }
 
-  @container dispatch-squad (width < 378px) {
+  @container dispatch-squad (width < 418px) {
     .squad-grid--responsive,
     .draft-squad-layout {
       --compact-squad-columns: 3;
@@ -511,15 +511,15 @@
     }
   }
 
-  /* Preserve the 90px cards; reduce column counts instead of scaling cards. */
-  @container dispatch-squad (width < 282px) {
+  /* Preserve the 100px cards; reduce column counts instead of scaling cards. */
+  @container dispatch-squad (width < 312px) {
     .squad-grid--responsive {
       --compact-squad-columns: 2;
       --compact-squad-rows: 6;
     }
   }
 
-  @container dispatch-squad (width < 186px) {
+  @container dispatch-squad (width < 206px) {
     .squad-grid--responsive {
       --compact-squad-columns: 1;
       --compact-squad-rows: 12;
@@ -528,29 +528,29 @@
 
   /* Use the nearest container: the inline editor can be narrower than the panel. */
 
-  @container (width < 666px) {
+  @container (width < 736px) {
     .draft-squad-layout--with-capacity {
       --compact-squad-columns: 4;
       --compact-squad-rows: 3;
     }
   }
 
-  @container (width < 474px) {
+  @container (width < 524px) {
     .draft-squad-layout--with-capacity {
       --compact-squad-columns: 3;
       --compact-squad-rows: 4;
     }
   }
 
-  @container (width < 378px) {
+  @container (width < 418px) {
     :is(.draft-panel, .garrison-stage-editor) .draft-squad-layout--with-capacity {
       grid-template-columns: max-content;
     }
 
     :is(.draft-panel, .garrison-stage-editor) .draft-squad-capacity-column {
       width: 100%;
-      grid-template-columns: repeat(2, 90px);
-      grid-template-rows: 90px;
+      grid-template-columns: repeat(2, 100px);
+      grid-template-rows: 100px;
       justify-content: center;
     }
 
@@ -560,22 +560,22 @@
     }
   }
 
-  @container (width < 282px) {
+  @container (width < 312px) {
     .draft-squad-layout--with-capacity {
       --compact-squad-columns: 2;
       --compact-squad-rows: 6;
     }
   }
 
-  @container (width < 186px) {
+  @container (width < 206px) {
     .draft-squad-layout--with-capacity {
       --compact-squad-columns: 1;
       --compact-squad-rows: 12;
     }
 
     :is(.draft-panel, .garrison-stage-editor) .draft-squad-capacity-column {
-      grid-template-columns: 90px;
-      grid-template-rows: repeat(2, 90px);
+      grid-template-columns: 100px;
+      grid-template-rows: repeat(2, 100px);
     }
   }
 }

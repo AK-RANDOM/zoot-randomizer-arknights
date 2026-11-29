@@ -279,7 +279,7 @@
   text-align: center;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .operator-selector-results,
   .operator-selector-selected-list {
     grid-template-columns: 1fr;

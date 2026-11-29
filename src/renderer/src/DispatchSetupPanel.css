@@ -1,19 +1,10 @@
 .dispatch-setup {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'settings actions' 'submenu submenu';
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'bar' 'settings' 'submenu';
+  align-items: center;
   gap: 12px;
   margin-bottom: 16px;
-}
-.dispatch-setup__heading {
-  display: none;
-}
-.dispatch-setup__bar {
-  display: contents;
-}
-.dispatch-setup__toggle {
-  display: none;
 }
 .dispatch-setup__secondary-actions {
   display: flex;
@@ -40,7 +31,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: 0;
+  flex-wrap: wrap;
 }
 .dispatch-setup__actions .mode-primary-actions {
   display: flex;
@@ -73,61 +65,82 @@
   margin-bottom: 0;
 }
 
-@container dispatch-squad (max-width: 1050px) {
-  .dispatch-setup {
-    grid-template-areas: 'bar bar' 'settings settings' 'submenu submenu';
-    align-items: center;
-  }
-  .dispatch-setup__bar {
-    grid-area: bar;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--mode-control-border, #3a3a40);
-    border-radius: 4px;
-    background: var(--mode-control-background, #0f0f11);
-  }
-  .dispatch-setup__heading {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    min-width: 0;
-  }
-  .dispatch-setup__summary {
-    min-width: 0;
-    color: var(--mode-label-text, #a7a7ad);
-    font-size: 0.8rem;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-  .dispatch-setup__summary strong {
-    display: block;
-    color: var(--mode-control-text, #f2f2f2);
-  }
-  .dispatch-setup__toggle {
-    display: inline-flex;
-    align-items: center;
-    flex-shrink: 0;
-    font-size: 0.8rem;
-    min-height: 38px;
-  }
-  .dispatch-setup__actions {
-    min-height: 0;
-    flex-wrap: wrap;
-  }
-  .dispatch-setup[data-expanded='false']
-    > :is(.dispatch-setup__settings, .dispatch-setup__submenu) {
-    display: none;
-  }
-  .dispatch-setup[data-expanded='false'] {
-    grid-template-areas: 'bar bar';
+.dispatch-setup__bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--mode-control-border, #3a3a40);
+  border-radius: 4px;
+  background: var(--mode-control-background, #0f0f11);
+}
+.dispatch-setup__heading {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+.dispatch-setup__summary {
+  min-width: 0;
+  color: var(--mode-label-text, #a7a7ad);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dispatch-setup__summary strong {
+  display: block;
+  color: var(--mode-control-text, #f2f2f2);
+}
+.dispatch-setup__toggle {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 112px;
+  width: 112px;
+  min-width: 112px;
+  justify-content: center;
+  font-size: 0.8rem;
+  min-height: 38px;
+}
+
+@media (width > 520px) {
+  /* Match Standard's 38px Clear button + 8px gap + 112px Setup button. */
+  .dispatch-setup__actions:not(:has(> .dispatch-setup__secondary-actions))
+    > .dispatch-setup__toggle {
+    flex-basis: 158px;
+    width: 158px;
+    min-width: 158px;
   }
 }
-@container dispatch-squad (max-width: 500px) {
+.dispatch-setup[data-expanded='false'] > :is(.dispatch-setup__settings, .dispatch-setup__submenu) {
+  display: none;
+}
+.dispatch-setup[data-expanded='false'] {
+  grid-template-areas: 'bar';
+}
+
+@media (max-width: 760px) {
+  .dispatch-setup__bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .dispatch-setup .dispatch-setup__actions .mode-primary-actions {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .dispatch-setup .dispatch-setup__actions .mode-primary-actions > .randomize-button {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
+@media (max-width: 520px) {
   .dispatch-setup {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'bar' 'settings' 'submenu';
@@ -135,11 +148,8 @@
   .dispatch-setup[data-expanded='false'] {
     grid-template-areas: 'bar';
   }
-  .dispatch-setup__bar {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .dispatch-setup__actions .mode-primary-actions {
+  .dispatch-setup .dispatch-setup__actions .mode-primary-actions {
+    flex: 1 1 100%;
     width: 100%;
   }
   .dispatch-setup__toggle {

@@ -578,11 +578,11 @@ body {
   border: 0;
 }
 
-@media (max-width: 1050px) {
+@media (max-width: 960px) {
   .squad-grid { grid-template-rows: repeat(2, 170px); }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .limits-layout,
   .filter-detail-layout { grid-template-columns: 1fr; }
 }

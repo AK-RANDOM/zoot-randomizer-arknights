@@ -26,8 +26,11 @@ describe('Standard and Draft UI follow-up', () => {
     const app = read('./App.tsx')
     expect(panel).toContain('className="draft-rulebook-select"')
     expect(session).toContain("draftOngoing ? 'Finalize' : 'Start Draft'")
+    expect(app).toContain('<RetainedDispatchPage')
+    expect(app).toContain('Abandon & Leave')
     expect(app).toContain('Leaving this page will abandon the Draft')
-    expect(app).toContain('DRAFT_SESSION_RESET_EVENT')
+    expect(app).not.toContain('DRAFT_SESSION_RESET_EVENT')
+    expect(panel).toContain("title: 'Discard this Draft?'")
   })
 
   it('keeps Draft Rulebook portable-model preparation explicit and backend-compatible', () => {

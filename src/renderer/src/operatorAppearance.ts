@@ -202,6 +202,8 @@ function useAppearanceRevision(): number {
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const changed = (): void => setRevision((current) => current + 1)
+    // Effects are reconnected when a retained page resumes. Refresh changes missed while hidden.
+    changed()
     window.addEventListener(OPERATOR_APPEARANCE_EVENT, changed)
     const unsubscribeAccount = subscribeImportedArknightsAccount(changed)
     return () => {

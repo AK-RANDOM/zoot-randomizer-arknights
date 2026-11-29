@@ -16,8 +16,6 @@ import {
 } from '../../shared/draft'
 import { draftCompletionMessage } from './draftSessionMessages'
 
-export const DRAFT_SESSION_RESET_EVENT = 'arknights-randomizer:draft-session-reset'
-
 interface UseDraftSessionOptions {
   pool: readonly Operator[]
   targetSize: number
@@ -111,12 +109,6 @@ export default function useDraftSession({
     if (!state || activeIdentity === identity) return
     reset()
   }, [activeIdentity, identity, reset, state])
-
-  useEffect(() => {
-    const listener = (): void => reset()
-    window.addEventListener(DRAFT_SESSION_RESET_EVENT, listener)
-    return () => window.removeEventListener(DRAFT_SESSION_RESET_EVENT, listener)
-  }, [reset])
 
   const start = useCallback((): void => {
     if (!ready) return

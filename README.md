@@ -6,6 +6,12 @@ Build randomized Arknights squads, play pick-by-pick drafts, or plan separate sq
 
 ## Squad modes
 
+Switching Dispatch modes or opening Setup/Options keeps working state for the current app session, including Keep selections, Chain Mode progress, completed Drafts, IS Opening setup, and the selected History category. Inactive pages pause their UI effects, listeners, and workers until you return. Leaving an ongoing Draft prompts you to abandon it: Cancel keeps the run open, while Abandon & Leave discards it and opens the selected page. Use the page's Clear/Reset controls to start over. Changes to the eligible pool or configuration can still invalidate a squad or Draft.
+
+Leaving a manual Garrison squad edit or a Garrison-linked Standard/Draft attempt prompts you to discard it. Cancel keeps the edit open; Discard & Leave drops the unconfirmed changes and opens the selected page. Confirm the squad to apply it to the working Garrison, then use Save Garrison to keep it across restarts. Unconfirmed Garrison attempts are not recorded in History. Garrison navigation without an open manual edit does not require confirmation.
+
+Closing the application or reloading the browser ends these temporary sessions. Saved presets, saved Garrisons, and recorded History survive restart. Unfinished Garrison work is not stored in a recovery copy. In the Windows app, the close dialog can save working Garrison changes, but open squad edits must be confirmed or canceled first.
+
 ### Standard
 
 Generate a squad in one roll. Set the squad size, limit how many operators of each class or rarity can appear, and constrain individual slots. Use a built-in preset or save your own setup for repeat runs.

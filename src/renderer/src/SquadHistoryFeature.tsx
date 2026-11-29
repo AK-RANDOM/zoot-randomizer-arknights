@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Operator } from '../../shared/operator'
 import type { SquadHistoryEntry, SquadHistoryMode } from '../../shared/squadHistory'
 import { loadSquadHistory } from './rendererPersistence'
@@ -113,10 +113,15 @@ export function SquadHistoryBrowser({
 
 export default function SquadHistoryFeature({
   operators,
+  active = true,
 }: {
   operators: readonly Operator[]
+  active?: boolean
 }): React.JSX.Element {
-  const [entries] = useState(() => loadSquadHistory().entries)
+  const [entries, setEntries] = useState(() => loadSquadHistory().entries)
+  useEffect(() => {
+    if (active) setEntries(loadSquadHistory().entries)
+  }, [active])
   const [mode, setMode] = useState<SquadHistoryMode>('standard')
   return (
     <section className="panel squad-history-panel" aria-labelledby="squad-history-heading">

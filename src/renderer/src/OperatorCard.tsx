@@ -125,8 +125,9 @@ function OperatorCardBody({
     const replayAnimation = (event: MouseEvent): void => {
       const target = event.target
       if (!(target instanceof Element)) return
-      if (!target.closest('.squad-panel .randomize-button')) return
-      if (!cardRef.current?.closest('.squad-panel')) return
+      const button = target.closest('.squad-panel .randomize-button')
+      const squadPanel = cardRef.current?.closest('.squad-panel')
+      if (!button || !squadPanel || button.closest('.squad-panel') !== squadPanel) return
       setRandomizeReplayKey((current) => current + 1)
     }
     document.addEventListener('click', replayAnimation)

@@ -374,24 +374,46 @@ export function migrateLegacyRendererPersistence(storage: StorageLike): Renderer
   }
 }
 
-export function loadRendererPersistence(
+const rendererPersistenceCache = new WeakMap<
+  StorageLike,
+  { serialized: string | null; state: RendererPersistenceState }
+>()
+
+/** Treat loaded snapshots as immutable; writes and external storage changes refresh the cache. */
+function readRendererPersistence(
   storage: StorageLike = window.localStorage,
 ): RendererPersistenceState {
   try {
-    const raw = parseJson(storage.getItem(RENDERER_PERSISTENCE_KEY))
+    const serialized = storage.getItem(RENDERER_PERSISTENCE_KEY)
+    const cached = rendererPersistenceCache.get(storage)
+    if (cached && cached.serialized === serialized) return cached.state
+    const raw = parseJson(serialized)
     if (
       raw &&
       typeof raw === 'object' &&
       (raw as { version?: unknown }).version === RENDERER_PERSISTENCE_VERSION
     ) {
-      return normalizeRendererPersistence(raw)
+      const state = normalizeRendererPersistence(raw)
+      rendererPersistenceCache.set(storage, { serialized, state })
+      return state
     }
     const migrated = migrateLegacyRendererPersistence(storage)
-    storage.setItem(RENDERER_PERSISTENCE_KEY, JSON.stringify(migrated))
+    const migratedJson = JSON.stringify(migrated)
+    storage.setItem(RENDERER_PERSISTENCE_KEY, migratedJson)
+    rendererPersistenceCache.set(storage, { serialized: migratedJson, state: migrated })
     return migrated
   } catch {
     return createDefaultRendererPersistenceState()
   }
+}
+
+// Public snapshots stay independently editable; card reads only clone the small preference slice.
+export function loadRendererPersistence(storage?: StorageLike): RendererPersistenceState {
+  return cloneJson(readRendererPersistence(storage))
+}
+
+export function loadRendererOperatorPreferences(storage?: StorageLike): OperatorPreferences {
+  return cloneJson(readRendererPersistence(storage).operatorPreferences)
 }
 
 export function saveRendererPersistence(
@@ -399,7 +421,10 @@ export function saveRendererPersistence(
   storage: StorageLike = window.localStorage,
 ): void {
   try {
-    storage.setItem(RENDERER_PERSISTENCE_KEY, JSON.stringify(normalizeRendererPersistence(state)))
+    const normalized = normalizeRendererPersistence(state)
+    const serialized = JSON.stringify(normalized)
+    storage.setItem(RENDERER_PERSISTENCE_KEY, serialized)
+    rendererPersistenceCache.set(storage, { serialized, state: normalized })
   } catch {
     // Renderer state remains usable for the current session when storage is unavailable.
   }
@@ -415,11 +440,11 @@ export function updateRendererPersistence(
 }
 
 export function loadUserSquadPresets(): StoredSquadPreset[] {
-  return loadRendererPersistence().squadPresets
+  return cloneJson(readRendererPersistence().squadPresets)
 }
 
 export function loadSquadHistory(storage?: StorageLike): SquadHistory {
-  return loadRendererPersistence(storage).squadHistory
+  return cloneJson(readRendererPersistence(storage).squadHistory)
 }
 
 export function saveSquadHistoryEntry(entry: SquadHistoryEntry, storage?: StorageLike): void {
@@ -437,7 +462,7 @@ export function saveUserSquadPresets(presets: readonly StoredSquadPreset[]): voi
 }
 
 export function loadSavedGarrisons(): Garrison[] {
-  return loadRendererPersistence().garrisons.map(cloneGarrison)
+  return readRendererPersistence().garrisons.map(cloneGarrison)
 }
 
 export function saveSavedGarrisons(garrisons: readonly Garrison[]): void {
@@ -445,7 +470,7 @@ export function saveSavedGarrisons(garrisons: readonly Garrison[]): void {
 }
 
 export function warningIsDismissed(key: string): boolean {
-  return loadRendererPersistence().dismissedWarnings.includes(key)
+  return readRendererPersistence().dismissedWarnings.includes(key)
 }
 
 export function dismissWarning(key: string): void {
@@ -456,7 +481,7 @@ export function dismissWarning(key: string): void {
 }
 
 export function loadSelectedDraftRulebookId(): string {
-  return loadRendererPersistence().selectedDraftRulebookId
+  return readRendererPersistence().selectedDraftRulebookId
 }
 
 export function saveSelectedDraftRulebookId(selectedDraftRulebookId: string): void {
@@ -464,11 +489,11 @@ export function saveSelectedDraftRulebookId(selectedDraftRulebookId: string): vo
 }
 
 export function loadRaceExclusions(): string[] {
-  return loadRendererPersistence().raceExcludedIds
+  return [...readRendererPersistence().raceExcludedIds]
 }
 
 export function loadGenderExclusions(): OperatorGender[] {
-  return loadRendererPersistence().genderExcludedIds
+  return [...readRendererPersistence().genderExcludedIds]
 }
 
 export function saveGenderExclusions(genderExcludedIds: readonly OperatorGender[]): void {
@@ -483,7 +508,7 @@ export function saveRaceExclusions(raceExcludedIds: readonly string[]): void {
 }
 
 export function loadOperatorArtwork(): PromotionArt {
-  return loadRendererPersistence().operatorArtwork
+  return readRendererPersistence().operatorArtwork
 }
 
 export function saveOperatorArtwork(operatorArtwork: PromotionArt): void {
@@ -491,7 +516,7 @@ export function saveOperatorArtwork(operatorArtwork: PromotionArt): void {
 }
 
 export function loadDraftActionConfirmations(): boolean {
-  return loadRendererPersistence().confirmDraftActions
+  return readRendererPersistence().confirmDraftActions
 }
 
 export function saveDraftActionConfirmations(confirmDraftActions: boolean): void {
@@ -503,7 +528,7 @@ export function saveDraftActionConfirmations(confirmDraftActions: boolean): void
 }
 
 export function loadRulebookLibraryEntries(): RulebookLibraryEntry[] {
-  return loadRendererPersistence().rulebookLibrary.map((entry) => cloneJson(entry))
+  return readRendererPersistence().rulebookLibrary.map((entry) => cloneJson(entry))
 }
 
 export function saveRulebookLibraryEntries(entries: readonly RulebookLibraryEntry[]): void {
@@ -514,7 +539,7 @@ export function saveRulebookLibraryEntries(entries: readonly RulebookLibraryEntr
 }
 
 export function loadDraftPricingProfiles(): DraftPricingProfile[] {
-  return loadRendererPersistence().pricingProfiles.map((profile) => cloneJson(profile))
+  return readRendererPersistence().pricingProfiles.map((profile) => cloneJson(profile))
 }
 
 export function saveDraftPricingProfiles(profiles: readonly DraftPricingProfile[]): void {
@@ -525,7 +550,7 @@ export function saveDraftPricingProfiles(profiles: readonly DraftPricingProfile[
 }
 
 export function loadDraftConfirmationMode(): DraftConfirmationMode {
-  return loadRendererPersistence().draftConfirmationMode
+  return readRendererPersistence().draftConfirmationMode
 }
 
 export function saveDraftConfirmationMode(draftConfirmationMode: DraftConfirmationMode): void {

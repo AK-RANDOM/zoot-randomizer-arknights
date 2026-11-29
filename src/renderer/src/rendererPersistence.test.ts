@@ -1,10 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { STANDARD_DRAFT_RULEBOOK } from '../../shared/draftRulebook'
 import {
   RENDERER_PERSISTENCE_KEY,
   loadRendererPersistence,
   migrateLegacyRendererPersistence,
   normalizeRendererPersistence,
+  saveRendererPersistence,
+  loadRendererOperatorPreferences,
   type RendererPersistenceState,
   type StorageLike,
 } from './rendererPersistence'
@@ -24,6 +26,42 @@ function cloneStandard() {
 }
 
 describe('renderer persistence', () => {
+  it('parses an unchanged storage snapshot once across repeated card preference reads', () => {
+    const storage = new MemoryStorage()
+    const initial = loadRendererPersistence(storage)
+    // Simulate a newly opened page with existing storage, without a cached snapshot.
+    const existing = new MemoryStorage()
+    const serialized = JSON.stringify(initial)
+    existing.setItem(RENDERER_PERSISTENCE_KEY, serialized)
+    const parse = vi.spyOn(JSON, 'parse')
+    try {
+      const first = loadRendererOperatorPreferences(existing)
+      for (let index = 0; index < 100; index++) {
+        expect(loadRendererOperatorPreferences(existing)).toEqual(first)
+      }
+      expect(parse.mock.calls.filter(([json]) => json === serialized)).toHaveLength(1)
+    } finally {
+      parse.mockRestore()
+    }
+  })
+
+  it('refreshes cached preferences on writes and external storage changes', () => {
+    const storage = new MemoryStorage()
+    const initial = loadRendererPersistence(storage)
+    saveRendererPersistence({ ...initial, theme: 'stronghold' }, storage)
+    expect(loadRendererPersistence(storage).theme).toBe('stronghold')
+    storage.setItem(RENDERER_PERSISTENCE_KEY, JSON.stringify({ ...initial, theme: 'zoot' }))
+    expect(loadRendererPersistence(storage).theme).toBe('zoot')
+    expect(loadRendererPersistence(new MemoryStorage()).theme).toBe(initial.theme)
+  })
+
+  it('keeps cached preference reads independently editable', () => {
+    const storage = new MemoryStorage()
+    const preferences = loadRendererOperatorPreferences(storage)
+    preferences.excludedOperatorIds.push('edited-by-consumer')
+    expect(loadRendererOperatorPreferences(storage).excludedOperatorIds).toEqual([])
+  })
+
   it('migrates fragmented legacy state into one versioned root', () => {
     const storage = new MemoryStorage()
     const imported = cloneStandard()

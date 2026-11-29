@@ -1,6 +1,6 @@
 import DispatchSetupPanel from './DispatchSetupPanel'
 import { useAppDialogs } from './AppDialogs'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import SquadValidationBox from './SquadValidationBox'
 import GarrisonDispatchRibbon from './GarrisonDispatchRibbon'
 import type { GarrisonDispatchControls } from './garrisonDispatch'
@@ -69,13 +69,7 @@ import {
   validateConstraints,
   type ConstraintValidationResult,
 } from '../../shared/randomizer'
-import {
-  dismissWarning,
-  loadUserSquadPresets,
-  saveUserSquadPresets,
-  saveSquadHistoryEntry,
-  warningIsDismissed,
-} from './rendererPersistence'
+import { dismissWarning, saveSquadHistoryEntry, warningIsDismissed } from './rendererPersistence'
 
 const slots = Array.from({ length: 12 }, (_, index) => index + 1)
 const BOUND_WARNING_KEY = 'arknights-randomizer:dismiss-bound-reset-warning'
@@ -178,6 +172,8 @@ function ConfirmationDialog({
 }
 
 export default function StandardSquadFeature({
+  userPresets,
+  setUserPresets,
   dataset,
   constraints,
   finalOperatorPool,
@@ -190,6 +186,8 @@ export default function StandardSquadFeature({
 
   garrisonDispatch,
 }: {
+  userPresets: StoredSquadPreset[]
+  setUserPresets: Dispatch<SetStateAction<StoredSquadPreset[]>>
   dataset: OperatorDataset | null
   constraints: RandomizerConstraints
   finalOperatorPool: Operator[]
@@ -218,7 +216,6 @@ export default function StandardSquadFeature({
     selectedChainPoolGroup === 'accountState' && !importedAccount ? 'none' : selectedChainPoolGroup
   const [chain, setChain] = useState<ChainSession | null>(null)
   const [editingSlot, setEditingSlot] = useState<number | null>(null)
-  const [userPresets, setUserPresets] = useState<StoredSquadPreset[]>(() => loadUserSquadPresets())
   const [selectedPresetId, setSelectedPresetId] = useState('builtin:none')
   const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null)
   const [dontShowAgain, setDontShowAgain] = useState(false)
@@ -251,9 +248,6 @@ export default function StandardSquadFeature({
     runWorker,
   )
 
-  useEffect(() => {
-    saveUserSquadPresets(userPresets)
-  }, [userPresets])
   useEffect(() => {
     if (!dataset || chain) return
     const byId = new Map(dataset.operators.map((operator) => [operator.id, operator]))
@@ -694,7 +688,7 @@ export default function StandardSquadFeature({
     const apply = (next: Operator[]): void => {
       setSquad(next)
       setGeneratedAt(new Date())
-      history.current!.capture({ ...snapshot, members: next }, 'reroll')
+      if (!garrisonDispatch) history.current!.capture({ ...snapshot, members: next }, 'reroll')
       if (chain) {
         const outgoing = targets.map((index) => squad[index])
         setChain({ ...chain, exhausted: [...chain.exhausted, ...outgoing] })
@@ -736,7 +730,7 @@ export default function StandardSquadFeature({
     const apply = (next: Operator[]): void => {
       setSquad(next)
       setGeneratedAt(new Date())
-      history.current!.capture({ ...snapshot, members: next }, 'generate')
+      if (!garrisonDispatch) history.current!.capture({ ...snapshot, members: next }, 'generate')
       if (chainMode)
         setChain({
           pool: chainInitialPool,

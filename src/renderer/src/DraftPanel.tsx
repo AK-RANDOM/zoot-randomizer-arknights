@@ -16,7 +16,7 @@ import DraftSessionView from './DraftSessionView'
 import GarrisonDispatchRibbon from './GarrisonDispatchRibbon'
 import type { GarrisonDispatchControls } from './garrisonDispatch'
 import { loadSelectedDraftRulebookId, saveSelectedDraftRulebookId } from './rendererPersistence'
-import useDraftSession, { DRAFT_SESSION_RESET_EVENT } from './useDraftSession'
+import useDraftSession from './useDraftSession'
 import { createHistoryContext } from '../../shared/squadHistory'
 import type { OperatorPreferences } from '../../shared/operatorPool'
 import type { DraftHistorySetup } from './draftSquadHistory'
@@ -169,7 +169,6 @@ export default function DraftPanel({
       return
     setSelectedId(rulebookId)
     saveSelectedDraftRulebookId(rulebookId)
-    window.dispatchEvent(new Event(DRAFT_SESSION_RESET_EVENT))
   }
 
   const builtInOptions = BUILT_IN_DRAFT_RULEBOOKS.map((rulebook) => (

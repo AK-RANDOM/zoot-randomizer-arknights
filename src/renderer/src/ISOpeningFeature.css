@@ -519,7 +519,7 @@
   font-size: 0.75rem;
   line-height: 1.4;
 }
-@container dispatch-squad (max-width: 1050px) {
+@media (max-width: 960px) {
   .is-opening__submenu {
     flex-direction: column;
   }
@@ -530,7 +530,7 @@
   }
 }
 
-@container dispatch-squad (max-width: 500px) {
+@media (max-width: 520px) {
   .is-opening__generation-options {
     gap: 8px;
   }

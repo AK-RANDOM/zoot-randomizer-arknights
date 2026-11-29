@@ -178,7 +178,7 @@
   backdrop-filter: none;
 }
 
-@media (min-width: 961px) {
+:where(:root[data-compact-cards='false']) {
   .app-shell .squad-grid .disabled-slot > .slot-config-number {
     top: 0;
     left: 0;
@@ -198,7 +198,7 @@
   }
 }
 
-@media (max-width: 960px) {
+:where(:root[data-compact-cards='true']) {
   .draft-squad-slot__frame[data-card-style='framed'] {
     --roster-icon-size: 18px;
     border-width: 1px;
@@ -272,7 +272,7 @@
   content: none;
 }
 
-@media (min-width: 961px) {
+:where(:root[data-compact-cards='false']) {
   .draft-squad-avatar[data-card-style='framed'] .draft-squad-avatar__name-text[data-wraps='true'] {
     font-size: max(1px, calc(var(--operator-card-name-size, 12px) - 2pt));
   }

@@ -43,7 +43,7 @@
   border-right: 0;
 }
 
-@container dispatch-squad (max-width: 500px) {
+@media (max-width: 520px) {
   .draft-play-status .draft-status-item {
     padding: 0 6px;
   }

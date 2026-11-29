@@ -345,7 +345,7 @@
   }
 }
 
-@media (max-width: 1050px) {
+@media (max-width: 960px) {
   .squad-grid {
     grid-template-rows: repeat(2, auto);
   }

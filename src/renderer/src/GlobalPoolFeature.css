@@ -266,7 +266,7 @@
   text-align: right;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .release-bounds-grid,
   .source-filter-layout {
     grid-template-columns: 1fr;
@@ -277,7 +277,7 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .release-bound-card {
     grid-template-columns: 1fr;
   }
@@ -334,14 +334,14 @@
   min-width: 38px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .account-global-filter__controls,
   .account-progression-range {
     grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .account-progression-bound {
     grid-template-columns: 1fr;
   }

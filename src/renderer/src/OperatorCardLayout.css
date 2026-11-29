@@ -10,7 +10,7 @@
   --operator-card-faction-opacity: 0.4;
 }
 
-@media (min-width: 961px) {
+:where(:root[data-compact-cards='false']) {
   .app-shell .squad-grid--responsive .squad-slot > .random-operator-card {
     border: var(--operator-card-border, 1px) solid var(--line, rgba(255, 255, 255, 0.12));
     border-radius: var(--operator-card-radius, 4px);
@@ -132,7 +132,7 @@
   }
 }
 
-@media (min-width: 961px) {
+:where(:root[data-compact-cards='false']) {
   .app-shell
     .draft-panel
     :is(

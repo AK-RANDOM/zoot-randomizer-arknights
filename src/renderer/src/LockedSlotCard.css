@@ -33,7 +33,7 @@
 .squad-panel > .validation-box {
   margin-bottom: 14px;
 }
-.slot-config-card:not(.is-constrained):hover {
+.slot-config-card:not(.is-constrained):not(.random-operator-card):hover {
   border-color: #55555c;
   background: #151518;
 }
@@ -75,26 +75,26 @@
   transform: none;
 }
 
-/* Constrained Standard slots mirror Draft card interaction: lift the complete
+/* Empty and constrained Standard slots mirror Draft card interaction: lift the complete
    slot (including external class indicators), then reveal the same dim/blur
    action plane used by Draft operator cards. */
-.squad-slot:has(> .slot-config-card.is-constrained),
+.squad-slot:has(> .slot-config-card.standard-slot-action-card),
 .squad-slot:has(> .slot-locked-card) {
   transition:
     transform 120ms ease,
     box-shadow 120ms ease;
 }
 
-.squad-slot:has(> .slot-config-card.is-constrained):hover,
-.squad-slot:has(> .slot-config-card.is-constrained):focus-within,
+.squad-slot:has(> .slot-config-card.standard-slot-action-card):hover,
+.squad-slot:has(> .slot-config-card.standard-slot-action-card):focus-within,
 .squad-slot:has(> .slot-locked-card):hover,
 .squad-slot:has(> .slot-locked-card):focus-within {
   z-index: 3;
   transform: translateY(-2px);
 }
 
-.squad-slot:has(> .slot-config-card.is-constrained):hover > .slot-config-card,
-.squad-slot:has(> .slot-config-card.is-constrained):focus-within > .slot-config-card,
+.squad-slot:has(> .slot-config-card.standard-slot-action-card):hover > .slot-config-card,
+.squad-slot:has(> .slot-config-card.standard-slot-action-card):focus-within > .slot-config-card,
 .squad-slot:has(> .slot-locked-card):hover > .slot-locked-card,
 .squad-slot:has(> .slot-locked-card):focus-within > .slot-locked-card {
   box-shadow:
@@ -112,6 +112,7 @@
 }
 
 .standard-slot-action-card:hover .standard-slot-actions-overlay,
+.standard-slot-action-card[data-touch-actions-open] .standard-slot-actions-overlay,
 .standard-slot-action-card:focus-within .standard-slot-actions-overlay {
   opacity: 1;
   pointer-events: auto;

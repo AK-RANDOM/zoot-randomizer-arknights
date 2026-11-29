@@ -89,8 +89,12 @@ export default function OptionsPanel({
       </div>
 
       <div className="option-setting option-setting--compact">
+        <div className="option-setting__copy">
+          <strong>Theme</strong>
+          <p>Choose the app's color theme.</p>
+        </div>
         <label className="field">
-          <span>Theme</span>
+          <span className="sr-only">Theme</span>
           <select value={theme} onChange={(event) => onThemeChange(event.target.value as AppTheme)}>
             <option value="rhodes">Rhodes</option>
             <option value="zoot">ZOOT</option>

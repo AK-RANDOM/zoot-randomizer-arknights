@@ -24,10 +24,6 @@
   --stronghold-muted: #a5b2bf;
 }
 
-[data-theme='stronghold'] body {
-  background: #101418;
-}
-
 :root[data-theme='stronghold'] [data-rarity] {
   --rarity-color: var(--app-accent);
   --rarity-border-color: var(--app-accent);
@@ -401,7 +397,6 @@
   color: var(--stronghold-muted);
   border-color: var(--line);
   background: var(--stronghold-inset);
-  filter: none;
 }
 
 [data-theme='stronghold'] .draft-squad-overflow {
@@ -639,9 +634,4 @@
 
 :root[data-theme='stronghold'] .squad-result-grid .squad-result-slot--overflow .operator-card {
   border-color: var(--app-accent-selected-border);
-}
-
-[data-theme='stronghold'] :is(button, input, select, summary, a):focus-visible {
-  outline: 2px solid var(--app-accent);
-  outline-offset: 3px;
 }

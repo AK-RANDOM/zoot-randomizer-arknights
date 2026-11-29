@@ -1,3 +1,10 @@
+:root {
+  --mini-action-target: 35px;
+  --mini-action-gap: 8px;
+  --mini-action-padding: 3px;
+  --mini-action-font-size: 12px;
+}
+
 /* Curate's square layout, with the same tint handling as Draft's main cards.
    Host wrappers retain their actions; layouts wrap these fixed-size cards. */
 .app-shell .mini-operator-card-host[data-rarity] {
@@ -5,12 +12,12 @@
   position: relative;
   display: block;
   box-sizing: border-box;
-  width: 90px;
-  min-width: 90px;
-  max-width: 90px;
-  height: 90px;
-  min-height: 90px;
-  max-height: 90px;
+  width: 100px;
+  min-width: 100px;
+  max-width: 100px;
+  height: 100px;
+  min-height: 100px;
+  max-height: 100px;
   flex-shrink: 0;
   overflow: hidden;
   padding: 0;
@@ -136,51 +143,78 @@
   height: 100%;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px;
+  justify-content: safe center;
+  gap: var(--mini-action-gap);
+  padding: var(--mini-action-padding);
   background: rgba(8, 8, 10, 0.68);
   backdrop-filter: blur(1px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .pool-card-actions button,
-.mini-operator-card-host .draft-operator-actions button,
+.app-shell .mini-operator-card-host .draft-operator-actions button,
 .garrison-stage-slot:has(> .mini-operator-card-host) .draft-operator-actions button {
   box-sizing: border-box;
-  flex: 0 0 24px;
+  flex: 0 0 var(--mini-action-target);
   width: 64px;
   min-width: 64px;
-  height: 24px;
-  min-height: 24px;
+  height: var(--mini-action-target);
+  min-height: var(--mini-action-target);
   padding: 3px 8px;
   border-radius: 4px;
-  font-size: 0.65rem;
+  font-size: var(--mini-action-font-size);
   line-height: normal;
   cursor: pointer;
 }
 
-.mini-operator-card-host .draft-operator-actions button:disabled {
+.app-shell .mini-operator-card-host .draft-operator-actions button:disabled {
   cursor: not-allowed;
 }
 
 /* Placeholder cards have the same actions before an operator is selected. */
-@media (max-width: 960px) {
+:where(:root[data-compact-cards='true']) {
   .squad-grid--responsive .random-operator-card .draft-operator-actions {
     box-sizing: border-box;
-    gap: 4px;
-    padding: 6px;
+    gap: var(--mini-action-gap);
+    padding: var(--mini-action-padding);
+    justify-content: safe center;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
 
   .squad-grid--responsive .random-operator-card .draft-operator-actions button {
     box-sizing: border-box;
-    flex: 0 0 24px;
+    flex: 0 0 var(--mini-action-target);
     width: 64px;
     min-width: 64px;
-    height: 24px;
-    min-height: 24px;
+    height: var(--mini-action-target);
+    min-height: var(--mini-action-target);
     padding: 3px 8px;
     border-radius: 4px;
-    font-size: 0.65rem;
+    font-size: var(--mini-action-font-size);
     line-height: normal;
   }
+}
+
+.app-shell .operator-card--mini .operator-card__interaction-indicator {
+  width: var(--mini-action-target);
+  min-width: var(--mini-action-target);
+  height: var(--mini-action-target);
+  min-height: var(--mini-action-target);
+}
+
+.pool-entry-shell--imageGrid .pool-appearance-button {
+  min-width: var(--mini-action-target);
+  min-height: var(--mini-action-target);
+}
+
+/* Non-square Curate entries retain their default actions. */
+.pool-entry-shell:not(.pool-entry-shell--imageGrid) .pool-card-actions {
+  --mini-action-target: 44px;
+  --mini-action-gap: 4px;
+  --mini-action-padding: 3px;
+  --mini-action-font-size: 12px;
 }

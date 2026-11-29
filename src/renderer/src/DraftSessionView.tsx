@@ -1,5 +1,5 @@
 import DispatchSetupPanel from './DispatchSetupPanel'
-import { BUILT_IN_DRAFT_PRICING_PROFILES } from '../../shared/draftPricingProfile'
+import { draftSetupSummary } from './draftSetupSummary'
 import {
   shouldConfirmDraftAction,
   hasConfirmedDraftAppSession,
@@ -219,11 +219,6 @@ export default function DraftSessionView({
   const canStart =
     ready && validationErrors.length === 0 && operators.length >= rulebook.generalRules.offerSize
   const status = resolveDraftStatusPresentation(state, targetSize)
-  const pricingName = rulebook.generalRules.pricingProfileId
-    ? (BUILT_IN_DRAFT_PRICING_PROFILES.find(
-        (profile) => profile.id === rulebook.generalRules.pricingProfileId,
-      )?.name ?? 'Custom pricing')
-    : 'Rulebook pricing'
   const draftOngoing = state?.status === 'active'
   const shareResult: SquadShareResult | null =
     state?.status === 'complete'
@@ -344,11 +339,8 @@ export default function DraftSessionView({
         summary={
           <>
             <strong>{rulebook.identifier.name}</strong>
-            <span>
-              {pricingName} ·{' '}
-              {configuration?.economyRules.enabled
-                ? String(configuration.economyRules.startingPoints) + ' starting points'
-                : 'No point limit'}
+            <span title="Base pull rates per candidate, before pity and pool availability adjustments.">
+              {draftSetupSummary(rulebook, operators, configuration)}
             </span>
           </>
         }

@@ -1,5 +1,9 @@
 import DispatchSetupPanel from './DispatchSetupPanel'
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import ClearSquadButton from './ClearSquadButton'
+import { ISOpeningSquadHistoryRecorder } from './isOpeningSquadHistory'
+import { saveSquadHistoryEntry } from './rendererPersistence'
+import type { HistoryContext } from '../../shared/squadHistory'
 import {
   operatorClasses,
   type Operator,
@@ -83,6 +87,7 @@ function KeepButton({
 
 export default function ISOpeningFeature({
   operators,
+  historyContext,
   metadataRegion,
   alterExclusivity,
   ready,
@@ -90,6 +95,7 @@ export default function ISOpeningFeature({
   onError,
 }: {
   operators: readonly Operator[]
+  historyContext?: HistoryContext | null
   metadataRegion: ReleaseServer
   alterExclusivity: boolean
   ready: boolean
@@ -116,6 +122,8 @@ export default function ISOpeningFeature({
   const [keptVouchers, setKeptVouchers] = useState(false)
   const [revision, setRevision] = useState(0)
   const [generatedAt, setGeneratedAt] = useState<Date | null>(null)
+  const history = useRef<ISOpeningSquadHistoryRecorder | null>(null)
+  if (!history.current) history.current = new ISOpeningSquadHistoryRecorder(saveSquadHistoryEntry)
   const [picker, setPicker] = useState<{ kind: 'class' | 'operator'; slot: number } | null>(null)
   const squad = theme.squads.find((value) => value.id === squadId) ?? leader
   const pool = isOpeningPool(operators)
@@ -144,6 +152,7 @@ export default function ISOpeningFeature({
   }, [picker])
 
   const clearOpening = (): void => {
+    history.current!.clear()
     setGeneratedAt(null)
     setSelected([null, null, null])
     setKeptSlots([false, false, false])
@@ -169,7 +178,38 @@ export default function ISOpeningFeature({
   }
   const reportError = (error: unknown): void =>
     onError(error instanceof Error ? error.message : String(error))
-  const showResult = (result: ISOpeningResult): void => {
+  const captureOpening = (
+    members: (Operator | null)[],
+    action: 'generate' | 'update',
+    resultSquadId = squad.id,
+    resultVoucherSetId = voucherSetId,
+  ): void => {
+    if (!historyContext || members.some((op) => !op)) return
+    const resultSquad = theme.squads.find((value) => value.id === resultSquadId)!
+    history.current!.capture(
+      {
+        members: members as Operator[],
+        context: historyContext,
+        eligibleOperatorIds: pool.map((op) => op.id),
+        opening: {
+          theme: `IS${theme.number}: ${theme.name}`,
+          squad: resultSquad.name,
+          squadIconUrl: isSquadArtUrl(resultSquad),
+          voucherSet: theme.voucherSets.find((set) => set.id === resultVoucherSetId)!.name,
+          voucherSetIconUrl: isVoucherSetArtUrl(resultVoucherSetId),
+          startingHope,
+          difficultyLabel: isOpeningDifficultyLabel(themeId, difficultyLevel),
+        },
+      },
+      action,
+    )
+  }
+  const showResult = (
+    result: ISOpeningResult,
+    resultSquadId = squad.id,
+    resultVoucherSetId = voucherSetId,
+  ): void => {
+    captureOpening(result.operators, 'generate', resultSquadId, resultVoucherSetId)
     setGeneratedAt(new Date())
     setSelected(result.operators)
     setRevision((value) => value + 1)
@@ -214,6 +254,10 @@ export default function ISOpeningFeature({
     return undefined
   }
   const selectOperator = (op: Operator, slot: number, keep = false): void => {
+    captureOpening(
+      current.map((value, index) => (index === slot ? op : value)),
+      'update',
+    )
     setKeptSlots((slots) => slots.map((value, index) => (index === slot ? keep : value)))
     setGeneratedAt(new Date())
     setSelected(current.map((value, index) => (index === slot ? op : value)))
@@ -414,7 +458,7 @@ export default function ISOpeningFeature({
                   })
                   setSquadId(next.squadId)
                   setVoucherSetId(next.voucherSetId)
-                  showResult(next.result)
+                  showResult(next.result, next.squadId, next.voucherSetId)
                 } catch (error) {
                   reportError(error)
                 }
@@ -442,6 +486,16 @@ export default function ISOpeningFeature({
               }
             />
           </div>
+        }
+        secondaryActions={
+          <ClearSquadButton
+            label="Clear opening"
+            disabled={!current.some(Boolean) && !(randomVouchers && voucherChoices.some(Boolean))}
+            onClick={() => {
+              clearOpening()
+              onMessage('Opening cleared.')
+            }}
+          />
         }
         submenu={
           <>
@@ -840,17 +894,6 @@ export default function ISOpeningFeature({
             </div>
           </div>
           <div className="is-opening__squad-actions is-opening__control-box">
-            <button
-              className="danger-button"
-              type="button"
-              disabled={!current.some(Boolean) && !(randomVouchers && voucherChoices.some(Boolean))}
-              onClick={() => {
-                clearOpening()
-                onMessage('Opening cleared.')
-              }}
-            >
-              Clear
-            </button>
             <button
               className="randomize-button"
               type="button"

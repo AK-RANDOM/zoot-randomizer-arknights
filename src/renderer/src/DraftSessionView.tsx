@@ -1,3 +1,4 @@
+import ClearSquadButton from './ClearSquadButton'
 import DispatchSetupPanel from './DispatchSetupPanel'
 import { draftSetupSummary } from './draftSetupSummary'
 import {
@@ -5,7 +6,7 @@ import {
   hasConfirmedDraftAppSession,
   markDraftAppSessionConfirmed,
 } from './draftConfirmationPolicy'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState, type ReactNode } from 'react'
 import {
   evaluateDraftActionPreflight,
   type DraftAction,
@@ -29,21 +30,22 @@ import CompactOperatorAvatar from './CompactOperatorAvatar'
 
 const historyForfeitIconUrl = new URL('./assets/draft/forfeit-icon.png', import.meta.url).href
 
-function DraftHistoryTable({
+export function DraftHistoryTable({
   state,
   operatorById,
 }: {
-  state: DraftState
+  state: Pick<DraftState, 'history'>
   operatorById: ReadonlyMap<string, Operator>
 }): React.JSX.Element {
   const rounds = buildDraftHistoryRounds(state.history)
+  const headingId = useId()
 
   return (
-    <section className="draft-history" aria-labelledby="draft-history-heading">
+    <section className="draft-history" aria-labelledby={headingId}>
       <div className="draft-history__heading">
         <div>
           <span className="eyebrow">Completed Run</span>
-          <strong id="draft-history-heading">Draft History</strong>
+          <strong id={headingId}>Draft History</strong>
         </div>
         <span>{rounds.length} rounds</span>
       </div>
@@ -194,6 +196,7 @@ export interface DraftSessionViewProps {
   onAction?: (action: DraftAction) => void
   onFinalize?: () => void
   rulebookControl?: ReactNode
+  onClear?: () => void
 }
 export default function DraftSessionView({
   state,
@@ -211,6 +214,7 @@ export default function DraftSessionView({
   onAction,
   onFinalize,
   rulebookControl,
+  onClear,
 }: DraftSessionViewProps): React.JSX.Element {
   const operatorById = useMemo(
     () => new Map(operators.map((operator) => [operator.id, operator] as const)),
@@ -336,6 +340,9 @@ export default function DraftSessionView({
     <section className="panel squad-panel draft-panel" aria-label="Draft mode">
       <DispatchSetupPanel
         mode="draft"
+        secondaryActions={
+          <ClearSquadButton disabled={!state || !onClear} onClick={() => onClear?.()} />
+        }
         summary={
           <>
             <strong>{rulebook.identifier.name}</strong>

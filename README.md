@@ -20,6 +20,8 @@ Build a squad one pick at a time. Start with **Simple Draft** for a pick of one 
 
 ![Draft session showing the current offers and picked operators](docs/screenshots/draft.gif)
 
+Open **Dispatch → History** for the latest 20 squads from each of Standard, Draft, and IS Opening, with operator thumbnails and a text/PNG share button on each card. Standard and IS Opening rerolls update their original run. Drafts are saved when finished or manually finalized, including partial squads; abandoned Drafts are not saved. History survives restart on the same browser or Windows installation. Each Dispatch mode has a toolbar Clear button: Draft discards its current session, Garrison clears stage assignments with Undo support, and IS Opening clears the opening. Saved history is retained.
+
 ### Garrison
 
 Plan and save squads across multiple stages. Add custom stages or load stages from an event, then build a squad for each stage. Enable cross-stage duplicate prevention when you want each operator assigned to only one squad.

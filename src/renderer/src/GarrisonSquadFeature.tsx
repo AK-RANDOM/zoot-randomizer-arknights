@@ -1,3 +1,4 @@
+import ClearSquadButton from './ClearSquadButton'
 import DispatchSetupPanel from './DispatchSetupPanel'
 import { useAppDialogs } from './AppDialogs'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react'
@@ -845,6 +846,17 @@ export default function GarrisonSquadFeature({
 
         <DispatchSetupPanel
           mode="garrison"
+          secondaryActions={
+            <ClearSquadButton
+              label="Clear all stage squads"
+              disabled={
+                stageEditor !== null ||
+                conflictDraft !== null ||
+                !working.stages.some((stage) => stage.operatorIds.length > 0)
+              }
+              onClick={clearEverySquad}
+            />
+          }
           summary={
             <>
               <strong>{working.name}</strong>
@@ -1148,19 +1160,6 @@ export default function GarrisonSquadFeature({
             onClick={canUndo ? undoEdit : redoEdit}
           >
             {canUndo ? 'Undo Edit' : 'Redo Edit'}
-          </button>
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={
-              stageEditor !== null ||
-              conflictDraft !== null ||
-              !working.stages.some((stage) => stage.operatorIds.length > 0)
-            }
-            onClick={clearEverySquad}
-            title="Clear all operator assignments, preserving the stage table"
-          >
-            Clear all
           </button>
         </div>
         {eventsError && (

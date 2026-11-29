@@ -18,6 +18,10 @@ import PoolSortControls from './PoolSortControls'
 import { useImportedArknightsAccount } from './arknightsAccountState'
 import CompactOperatorAvatar from './CompactOperatorAvatar'
 import SquadShareButton from './SquadShareButton'
+import ClearSquadButton from './ClearSquadButton'
+import { StandardSquadHistoryRecorder } from './standardSquadHistory'
+import { createHistoryContext, historyClone, type HistoryContext } from '../../shared/squadHistory'
+import type { OperatorPreferences } from '../../shared/operatorPool'
 import useOverflowScroll from './useOverflowScroll'
 import { checkStandardRerolls } from './standardRerollChecks'
 import {
@@ -69,6 +73,7 @@ import {
   dismissWarning,
   loadUserSquadPresets,
   saveUserSquadPresets,
+  saveSquadHistoryEntry,
   warningIsDismissed,
 } from './rendererPersistence'
 
@@ -80,6 +85,7 @@ interface ChainSession {
   pool: Operator[]
   constraints: RandomizerConstraints
   exhausted: Operator[]
+  historyContext: HistoryContext
 }
 
 interface PendingConfirmation {
@@ -176,6 +182,8 @@ export default function StandardSquadFeature({
   constraints,
   finalOperatorPool,
   resetRevision,
+  historyPreferences,
+  dataPackageId,
   onConstraintsChange,
   onMessage,
   onError,
@@ -186,6 +194,8 @@ export default function StandardSquadFeature({
   constraints: RandomizerConstraints
   finalOperatorPool: Operator[]
   resetRevision: number
+  historyPreferences: OperatorPreferences
+  dataPackageId?: string
   onConstraintsChange: (update: (current: RandomizerConstraints) => RandomizerConstraints) => void
   onMessage: (message: string) => void
   onError: (message: string | null) => void
@@ -193,6 +203,8 @@ export default function StandardSquadFeature({
   garrisonDispatch?: GarrisonDispatchControls
 }): React.JSX.Element {
   const { confirmAction } = useAppDialogs()
+  const history = useRef<StandardSquadHistoryRecorder | null>(null)
+  if (!history.current) history.current = new StandardSquadHistoryRecorder(saveSquadHistoryEntry)
   const [squad, setSquad] = useState<Operator[]>([])
   const [generatedAt, setGeneratedAt] = useState<Date | null>(null)
   const [keptSlots, setKeptSlots] = useState<number[]>([])
@@ -251,6 +263,7 @@ export default function StandardSquadFeature({
     if (lastResetRevision.current === resetRevision) return
     lastResetRevision.current = resetRevision
     if (chain) return
+    history.current!.clear()
     setSquad([])
     setKeptSlots([])
     setEditingSlot(null)
@@ -386,6 +399,7 @@ export default function StandardSquadFeature({
     if (!canResetConstraints) return
     onConstraintsChange((current) => applySquadConfiguration(current, resetConfiguration))
     if (chain) {
+      history.current!.clear()
       setSquad([])
       setKeptSlots([])
       setChain(null)
@@ -400,6 +414,7 @@ export default function StandardSquadFeature({
     )
   }
   const clearSquad = (): void => {
+    history.current!.clear()
     setSquad([])
     setKeptSlots([])
     setChain(null)
@@ -420,6 +435,7 @@ export default function StandardSquadFeature({
           ...update(current),
           slots: createEmptySlotConstraints(),
         }))
+        history.current!.clear()
         setSquad([])
         setKeptSlots([])
         setChain(null)
@@ -462,6 +478,7 @@ export default function StandardSquadFeature({
   const applyPreset = (preset: SquadPreset): void => {
     const apply = (): void => {
       onConstraintsChange((current) => applySquadConfiguration(current, preset.configuration))
+      history.current!.clear()
       setSquad([])
       setKeptSlots([])
       setChain(null)
@@ -630,6 +647,7 @@ export default function StandardSquadFeature({
     const apply = (): void => {
       setChainMode(enabled)
       setChain(null)
+      history.current!.clear()
       setSquad([])
       setKeptSlots([])
       onError(null)
@@ -647,15 +665,36 @@ export default function StandardSquadFeature({
     })
   }
 
+  const historyContext = (): HistoryContext =>
+    createHistoryContext(dataset!, historyPreferences, __APP_VERSION__, dataPackageId)
+
   const rerollSquad = (slotIndex?: number): void => {
     if (!rerolls || activeRoll.current) return
     const plan = slotIndex === undefined ? rerolls.batch : rerolls.bySlot[slotIndex]
     if (!plan) return
     const targets = slotIndex === undefined ? rerolls.rerollableSlots : [slotIndex]
+    if (!rerollInput || !dataset) return
+    // Record real user constraints, not the planner's synthetic locks for retained slots.
+    const snapshot = historyClone({
+      constraints: rerollInput.current,
+      keptSlots,
+      context: chain?.historyContext ?? historyContext(),
+      eligibleOperatorIds: filterEligibleOperators(rerollInput.pool, rerollInput.current).map(
+        (op) => op.id,
+      ),
+      setupName: presetIsDirty ? 'Custom' : (selectedPreset?.name ?? 'Custom'),
+      chain: {
+        enabled: Boolean(chain),
+        exhaustedOperatorIds: chain
+          ? [...chain.exhausted, ...targets.map((index) => squad[index])].map((op) => op.id)
+          : [],
+      },
+    })
     onError(null)
     const apply = (next: Operator[]): void => {
       setSquad(next)
       setGeneratedAt(new Date())
+      history.current!.capture({ ...snapshot, members: next }, 'reroll')
       if (chain) {
         const outgoing = targets.map((index) => squad[index])
         setChain({ ...chain, exhausted: [...chain.exhausted, ...outgoing] })
@@ -684,10 +723,27 @@ export default function StandardSquadFeature({
       onError(validation.errors.join(' '))
       return
     }
+    const snapshot = historyClone({
+      constraints,
+      context: historyContext(),
+      keptSlots: [],
+      eligibleOperatorIds: filterEligibleOperators(finalOperatorPool, constraints).map(
+        (op) => op.id,
+      ),
+      setupName: presetIsDirty ? 'Custom' : (selectedPreset?.name ?? 'Custom'),
+      chain: { enabled: chainMode, exhaustedOperatorIds: [] as string[] },
+    })
     const apply = (next: Operator[]): void => {
       setSquad(next)
       setGeneratedAt(new Date())
-      if (chainMode) setChain({ pool: chainInitialPool, constraints, exhausted: [] })
+      history.current!.capture({ ...snapshot, members: next }, 'generate')
+      if (chainMode)
+        setChain({
+          pool: chainInitialPool,
+          constraints,
+          exhausted: [],
+          historyContext: snapshot.context,
+        })
       onMessage(`Generated a squad of ${constraints.squadSize} operators.`)
     }
     if (chainMode) {
@@ -747,28 +803,7 @@ export default function StandardSquadFeature({
             </>
           }
           secondaryActions={
-            <button
-              className="danger-button mode-icon-button mode-clear-button"
-              type="button"
-              aria-label="Clear squad"
-              title="Clear squad"
-              disabled={rolling || squad.length === 0}
-              onClick={clearSquad}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M3 6h18M9 6V4h6v2M5 6l1 14h12l1-14M10 10v6M14 10v6" />
-              </svg>
-            </button>
+            <ClearSquadButton disabled={rolling || squad.length === 0} onClick={clearSquad} />
           }
           actions={
             <div className="mode-primary-actions">
@@ -1189,6 +1224,22 @@ export default function StandardSquadFeature({
         <details className="squad-filter-disclosure">
           <summary>Squad filters</summary>
           <div className="squad-filter-content">
+            <div className="squad-size-heading">
+              <span>Squad constraints</span>
+              <button
+                className="danger-button"
+                type="button"
+                disabled={!canResetConstraints}
+                onClick={resetConstraints}
+                title={
+                  selectedPreset
+                    ? `Reset to ${selectedPreset.name}`
+                    : 'Reset custom squad constraints'
+                }
+              >
+                Reset
+              </button>
+            </div>
             <div className="squad-size-control">
               <div className="squad-size-heading">
                 <span>Squad size</span>

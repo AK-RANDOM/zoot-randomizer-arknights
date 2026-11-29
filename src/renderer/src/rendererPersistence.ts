@@ -19,6 +19,12 @@ import {
 } from '../../shared/operatorPool'
 import type { PromotionArt } from '../../shared/portraits'
 import { operatorGenders, type OperatorGender } from '../../shared/operator'
+import {
+  normalizeSquadHistory,
+  upsertSquadHistory,
+  type SquadHistory,
+  type SquadHistoryEntry,
+} from '../../shared/squadHistory'
 
 export const RENDERER_PERSISTENCE_KEY = 'arknights-randomizer:renderer-state:v1'
 export const RENDERER_PERSISTENCE_VERSION = 1 as const
@@ -49,6 +55,7 @@ export interface RendererPersistenceState {
   theme: AppTheme
   operatorPreferences: OperatorPreferences
   squadPresets: StoredSquadPreset[]
+  squadHistory: SquadHistory
   garrisons: Garrison[]
   dismissedWarnings: string[]
   selectedDraftRulebookId: string
@@ -259,6 +266,7 @@ export function createDefaultRendererPersistenceState(): RendererPersistenceStat
     theme: 'rhodes',
     operatorPreferences: createDefaultOperatorPreferences(),
     squadPresets: [],
+    squadHistory: normalizeSquadHistory(null),
     garrisons: [],
     dismissedWarnings: [],
     selectedDraftRulebookId: STANDARD_DRAFT_RULEBOOK_ID,
@@ -283,6 +291,7 @@ export function normalizeRendererPersistence(value: unknown): RendererPersistenc
       candidate.theme === 'zoot' || candidate.theme === 'stronghold' ? candidate.theme : 'rhodes',
     operatorPreferences: normalizeOperatorPreferences(candidate.operatorPreferences),
     squadPresets: normalizeSquadPresets(candidate.squadPresets),
+    squadHistory: normalizeSquadHistory(candidate.squadHistory),
     garrisons: normalizeGarrisons(candidate.garrisons),
     dismissedWarnings: stringList(candidate.dismissedWarnings),
     selectedDraftRulebookId:
@@ -407,6 +416,20 @@ export function updateRendererPersistence(
 
 export function loadUserSquadPresets(): StoredSquadPreset[] {
   return loadRendererPersistence().squadPresets
+}
+
+export function loadSquadHistory(storage?: StorageLike): SquadHistory {
+  return loadRendererPersistence(storage).squadHistory
+}
+
+export function saveSquadHistoryEntry(entry: SquadHistoryEntry, storage?: StorageLike): void {
+  updateRendererPersistence(
+    (state) => ({
+      ...state,
+      squadHistory: upsertSquadHistory(state.squadHistory, entry),
+    }),
+    storage,
+  )
 }
 
 export function saveUserSquadPresets(presets: readonly StoredSquadPreset[]): void {

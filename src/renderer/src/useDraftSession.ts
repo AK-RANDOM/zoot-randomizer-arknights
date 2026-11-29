@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { DraftSquadHistoryRecorder, type DraftHistorySetup } from './draftSquadHistory'
+import { saveSquadHistoryEntry } from './rendererPersistence'
 import type { Operator } from '../../shared/operator'
 import {
   STANDARD_DRAFT_CONFIGURATION,
@@ -22,6 +24,7 @@ interface UseDraftSessionOptions {
   ready: boolean
   configuration?: DraftConfigurationInput
   sessionKey?: string
+  historySetup?: DraftHistorySetup
   onMessage: (message: string) => void
   onError: (message: string | null) => void
 }
@@ -69,9 +72,12 @@ export default function useDraftSession({
   ready,
   configuration,
   sessionKey,
+  historySetup,
   onMessage,
   onError,
 }: UseDraftSessionOptions): DraftSessionController {
+  const history = useRef<DraftSquadHistoryRecorder | null>(null)
+  if (!history.current) history.current = new DraftSquadHistoryRecorder(saveSquadHistoryEntry)
   const [state, setState] = useState<DraftState | null>(null)
   const [completedAt, setCompletedAt] = useState<Date | null>(null)
   const [activeIdentity, setActiveIdentity] = useState<string | null>(null)
@@ -91,6 +97,7 @@ export default function useDraftSession({
 
   const reset = useCallback(
     (message = RESET_MESSAGE): void => {
+      history.current!.reset()
       setState(null)
       setCompletedAt(null)
       setActiveIdentity(null)
@@ -116,6 +123,8 @@ export default function useDraftSession({
     onError(null)
     try {
       const next = startDraft(pool, targetSize, engineOptions)
+      history.current!.begin(historySetup, pool, resolvedConfiguration)
+      history.current!.complete(next)
       setState(next)
       setCompletedAt(next.status === 'complete' ? new Date() : null)
       setActiveIdentity(identity)
@@ -127,10 +136,24 @@ export default function useDraftSession({
     } catch (reason) {
       onError(reason instanceof Error ? reason.message : String(reason))
     }
-  }, [engineOptions, identity, onError, onMessage, pool, ready, targetSize])
+  }, [
+    engineOptions,
+    historySetup,
+    resolvedConfiguration,
+    identity,
+    onError,
+    onMessage,
+    pool,
+    ready,
+    targetSize,
+  ])
 
   const finalize = useCallback((): void => {
     if (!state || state.status !== 'active') return
+    if (activeIdentity !== identity || state.poolKey !== poolKey) {
+      reset()
+      return
+    }
     onError(null)
     const next: DraftState = {
       ...state,
@@ -141,9 +164,10 @@ export default function useDraftSession({
       completionReason: 'finalized',
     }
     setState(next)
+    history.current!.complete(next)
     setCompletedAt(new Date())
     onMessage(draftCompletionMessage(next))
-  }, [onError, onMessage, state])
+  }, [activeIdentity, identity, poolKey, reset, onError, onMessage, state])
 
   const act = useCallback(
     (action: DraftAction): void => {
@@ -156,6 +180,7 @@ export default function useDraftSession({
       onError(null)
       try {
         const next = applyDraftAction(state, pool, action, engineOptions)
+        history.current!.complete(next)
         setState(next)
         if (next.status === 'complete') setCompletedAt(new Date())
         onMessage(actionMessage(action, next, pool))

@@ -17,6 +17,9 @@ import GarrisonDispatchRibbon from './GarrisonDispatchRibbon'
 import type { GarrisonDispatchControls } from './garrisonDispatch'
 import { loadSelectedDraftRulebookId, saveSelectedDraftRulebookId } from './rendererPersistence'
 import useDraftSession, { DRAFT_SESSION_RESET_EVENT } from './useDraftSession'
+import { createHistoryContext } from '../../shared/squadHistory'
+import type { OperatorPreferences } from '../../shared/operatorPool'
+import type { DraftHistorySetup } from './draftSquadHistory'
 
 interface DraftPanelProps {
   dataset: OperatorDataset | null
@@ -26,6 +29,8 @@ interface DraftPanelProps {
   onActiveDraftChange?: (active: boolean) => void
   garrisonDispatch?: GarrisonDispatchControls
   allowedOperatorIds?: ReadonlySet<string>
+  historyPreferences?: OperatorPreferences
+  dataPackageId?: string
 }
 
 function ConfiguredRulebookDraft({
@@ -39,6 +44,7 @@ function ConfiguredRulebookDraft({
   onActiveDraftChange,
   garrisonDispatch,
   allowedOperatorIds,
+  historySetup,
 }: {
   rulebook: DraftRulebook
   dataset: OperatorDataset | null
@@ -50,6 +56,7 @@ function ConfiguredRulebookDraft({
   onActiveDraftChange?: (active: boolean) => void
   garrisonDispatch?: GarrisonDispatchControls
   allowedOperatorIds?: ReadonlySet<string>
+  historySetup?: DraftHistorySetup
 }): React.JSX.Element {
   const [, setMessage] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -69,12 +76,14 @@ function ConfiguredRulebookDraft({
       ? resolved.filter((operator) => allowedOperatorIds.has(operator.id))
       : resolved
   }, [allowedOperatorIds, execution])
+  const { confirmAction } = useAppDialogs()
   const session = useDraftSession({
     pool,
     targetSize,
     ready: ready && dataset !== null && execution?.valid === true,
     configuration: configuration as DraftConfigurationInput | undefined,
     sessionKey: execution?.identityKey ?? `${rulebook.identifier.id}:loading`,
+    historySetup,
     onMessage: setMessage,
     onError: setError,
   })
@@ -112,6 +121,19 @@ function ConfiguredRulebookDraft({
         onAction={session.act}
         onFinalize={session.finalize}
         rulebookControl={rulebookControl}
+        onClear={async () => {
+          if (
+            session.state?.status === 'active' &&
+            !(await confirmAction({
+              title: 'Discard this Draft?',
+              message: 'This clears the unfinished Draft. Completed squads in History are kept.',
+            }))
+          )
+            return
+          session.reset()
+          setError(null)
+          setMessage('Draft cleared.')
+        }}
       />
     </>
   )
@@ -125,6 +147,8 @@ export default function DraftPanel({
   onActiveDraftChange,
   garrisonDispatch,
   allowedOperatorIds,
+  historyPreferences,
+  dataPackageId,
 }: DraftPanelProps): React.JSX.Element {
   const { confirmAction } = useAppDialogs()
   const [selectedId, setSelectedId] = useState(() => loadSelectedDraftRulebookId())
@@ -183,6 +207,19 @@ export default function DraftPanel({
         onActiveDraftChange={handleActiveDraftChange}
         garrisonDispatch={garrisonDispatch}
         allowedOperatorIds={allowedOperatorIds}
+        historySetup={
+          dataset && historyPreferences
+            ? {
+                context: createHistoryContext(
+                  dataset,
+                  historyPreferences,
+                  __APP_VERSION__,
+                  dataPackageId,
+                ),
+                rulebook: selected,
+              }
+            : undefined
+        }
       />
     </>
   )

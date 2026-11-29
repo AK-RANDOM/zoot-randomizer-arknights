@@ -1,3 +1,5 @@
+import SquadHistoryFeature from './SquadHistoryFeature'
+import { createHistoryContext } from '../../shared/squadHistory'
 import { useAppDialogs } from './AppDialogs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import DraftPanel from './DraftPanel'
@@ -46,7 +48,7 @@ const DEFAULT_DRAFT_TARGET_SIZE = 12
 const WINDOWS_DOWNLOAD_NOTICE = 'web-windows-download-banner'
 
 type AppTab = 'squads' | 'setup' | 'options'
-type SquadMode = 'standard' | 'garrison' | 'draft' | 'is-opening'
+type SquadMode = 'standard' | 'garrison' | 'draft' | 'is-opening' | 'history'
 type PendingNavigation = { tab: AppTab } | { mode: SquadMode }
 
 interface GarrisonDispatchSession {
@@ -375,6 +377,7 @@ export default function App(): React.JSX.Element {
               ['draft', 'Draft'],
               ['garrison', 'Garrison'],
               ['is-opening', 'IS Opening'],
+              ['history', 'History'],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -395,6 +398,8 @@ export default function App(): React.JSX.Element {
           key={garrisonDispatch ? 'garrison' : 'standard'}
           dataset={data.dataset}
           constraints={garrisonDispatch?.constraints ?? constraints}
+          historyPreferences={operatorPreferences}
+          dataPackageId={data.dataInfo?.packageId}
           finalOperatorPool={garrisonDispatch?.pool ?? finalOperatorPool}
           resetRevision={poolRevision + data.updateRevision}
           onConstraintsChange={garrisonDispatch ? updateDispatchConstraints : updateConstraints}
@@ -418,9 +423,23 @@ export default function App(): React.JSX.Element {
         </div>
       )}
 
+      {activeTab === 'squads' && squadMode === 'history' && (
+        <SquadHistoryFeature operators={data.dataset?.operators ?? []} />
+      )}
+
       {activeTab === 'squads' && squadMode === 'is-opening' && (
         <ISOpeningFeature
           key={operatorPreferences.metadataRegion}
+          historyContext={
+            data.dataset
+              ? createHistoryContext(
+                  data.dataset,
+                  operatorPreferences,
+                  __APP_VERSION__,
+                  data.dataInfo?.packageId,
+                )
+              : null
+          }
           operators={finalOperatorPool}
           metadataRegion={operatorPreferences.metadataRegion}
           alterExclusivity={constraints.alterExclusivity}
@@ -434,6 +453,8 @@ export default function App(): React.JSX.Element {
         <DraftPanel
           key={garrisonDispatch ? 'garrison' : 'draft'}
           dataset={data.dataset}
+          historyPreferences={operatorPreferences}
+          dataPackageId={data.dataInfo?.packageId}
           operators={garrisonDispatch?.pool ?? finalOperatorPool}
           allowedOperatorIds={dispatchAllowedIds}
           garrisonDispatch={dispatchControls}

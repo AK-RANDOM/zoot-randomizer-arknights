@@ -3,11 +3,10 @@ import { initializeCompactCardViewport } from './useCompactDispatchViewport'
 
 afterEach(() => vi.unstubAllGlobals())
 
-it('keeps React and CSS card mode synchronized and limits the preview override to Compact', () => {
-  const media = Object.assign(new EventTarget(), { matches: true })
-  const mobile = Object.assign(new EventTarget(), { matches: false })
+it('uses full-size cards above 760px and keeps mobile CSS synchronized with React', () => {
+  const media = Object.assign(new EventTarget(), { matches: false })
   const previewWindow = Object.assign(new EventTarget(), {
-    matchMedia: (query: string) => (query.includes('960') ? media : mobile),
+    matchMedia: vi.fn(() => media),
   })
   const dataset: Record<string, string> = {}
   vi.stubGlobal('window', previewWindow)
@@ -15,20 +14,9 @@ it('keeps React and CSS card mode synchronized and limits the preview override t
   const cleanup = initializeCompactCardViewport()
   expect(dataset.compactCards).toBe('false')
 
-  dataset.previewFullSizeCards = 'true'
-  previewWindow.dispatchEvent(new Event('preview-card-style-change'))
-  expect(dataset.compactCards).toBe('false')
-
-  mobile.matches = true
-  mobile.dispatchEvent(new Event('change'))
-  expect(dataset.compactCards).toBe('true')
-
-  mobile.matches = false
-  mobile.dispatchEvent(new Event('change'))
-  expect(dataset.compactCards).toBe('false')
-
-  dataset.previewFullSizeCards = 'false'
-  previewWindow.dispatchEvent(new Event('preview-card-style-change'))
+  expect(previewWindow.matchMedia).toHaveBeenCalledWith('(max-width: 760px)')
+  media.matches = true
+  media.dispatchEvent(new Event('change'))
   expect(dataset.compactCards).toBe('true')
 
   media.matches = false

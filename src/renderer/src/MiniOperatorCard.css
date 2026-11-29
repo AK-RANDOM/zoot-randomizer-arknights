@@ -5,17 +5,6 @@
   --mini-action-font-size: 12px;
 }
 
-:root[data-mini-card-touch-targets='minimum'] {
-  --mini-action-target: 24px;
-  --mini-action-padding: 6px;
-  --mini-action-font-size: 0.65rem;
-}
-
-:root[data-mini-card-touch-targets='enhanced'] {
-  --mini-action-target: 44px;
-  --mini-action-gap: 4px;
-}
-
 /* Curate's square layout, with the same tint handling as Draft's main cards.
    Host wrappers retain their actions; layouts wrap these fixed-size cards. */
 .app-shell .mini-operator-card-host[data-rarity] {
@@ -222,38 +211,10 @@
   min-height: var(--mini-action-target);
 }
 
-/* Non-square Curate entries retain their default actions unless opted in. */
-:where(:root:not([data-card-actions-full-size='true']))
-  .pool-entry-shell:not(.pool-entry-shell--imageGrid)
-  .pool-card-actions {
+/* Non-square Curate entries retain their default actions. */
+.pool-entry-shell:not(.pool-entry-shell--imageGrid) .pool-card-actions {
   --mini-action-target: 44px;
   --mini-action-gap: 4px;
   --mini-action-padding: 3px;
   --mini-action-font-size: 12px;
-}
-
-:where(:root[data-card-actions-full-size='true']) {
-  .app-shell .draft-operator-actions {
-    gap: var(--mini-action-gap);
-    padding: var(--mini-action-padding);
-    justify-content: safe center;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-  }
-
-  .app-shell .draft-operator-actions > button {
-    box-sizing: border-box;
-    flex: 0 0 var(--mini-action-target);
-    height: var(--mini-action-target);
-    min-height: var(--mini-action-target);
-    padding: 3px 8px;
-  }
-
-  .app-shell .operator-card__interaction-indicator {
-    width: var(--mini-action-target);
-    min-width: var(--mini-action-target);
-    height: var(--mini-action-target);
-    min-height: var(--mini-action-target);
-  }
 }

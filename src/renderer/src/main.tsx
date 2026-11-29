@@ -1,9 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
-import { initializeMiniCardTouchTargets } from './miniCardTouchTargets'
 import { initializeCompactCardViewport } from './useCompactDispatchViewport'
-import ViewportPreview, { isViewportPreview } from './ViewportPreview'
 import { AppDialogProvider } from './AppDialogs'
 import { browserApi } from './browserApi'
 import './styles.css'
@@ -23,9 +21,6 @@ import './MiniOperatorCard.css'
 
 const rootElement = document.getElementById('root')!
 initializeCompactCardViewport()
-initializeMiniCardTouchTargets()
-// Same-origin preview frames use the host's desktop bridge in Electron.
-if (isViewportPreview && window.parent !== window) window.desktop ??= window.parent.desktop
 if (__WEB_BUILD__) window.desktop ??= browserApi
 
 if (!window.desktop) {
@@ -34,7 +29,6 @@ if (!window.desktop) {
   const app = (
     <AppDialogProvider>
       <App />
-      <ViewportPreview />
     </AppDialogProvider>
   )
   createRoot(rootElement).render(<StrictMode>{app}</StrictMode>)

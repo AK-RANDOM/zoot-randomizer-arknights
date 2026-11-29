@@ -1,4 +1,5 @@
 export const ARKNIGHTS_ACCOUNT_SNAPSHOT_VERSION = 1 as const
+export const ARKNIGHTS_ACCOUNT_STORAGE_KEY = 'arknights-randomizer:account-snapshot:v1'
 
 export type ArknightsAccountServer = 'en' | 'jp' | 'kr'
 export type ImportedArknightsAvatarType = 'ASSISTANT' | 'ICON' | 'DEFAULT'

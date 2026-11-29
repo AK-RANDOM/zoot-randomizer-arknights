@@ -6,6 +6,7 @@ import {
   migrateLegacyRendererPersistence,
   normalizeRendererPersistence,
   saveRendererPersistence,
+  updateRendererPersistence,
   loadRendererOperatorPreferences,
   type RendererPersistenceState,
   type StorageLike,
@@ -26,6 +27,46 @@ function cloneStandard() {
 }
 
 describe('renderer persistence', () => {
+  it('skips unchanged writes and returns editable update results', () => {
+    const storage = new MemoryStorage()
+    const initial = loadRendererPersistence(storage)
+    saveRendererPersistence(initial, storage)
+    const write = vi.spyOn(storage, 'setItem')
+    saveRendererPersistence(loadRendererPersistence(storage), storage)
+    const next = updateRendererPersistence((state) => ({ ...state, theme: 'stronghold' }), storage)
+    expect(write).toHaveBeenCalledTimes(1)
+    next.operatorPreferences.excludedOperatorIds.push('consumer-edit')
+    expect(loadRendererPersistence(storage).operatorPreferences.excludedOperatorIds).toEqual([])
+    updateRendererPersistence((state) => state, storage)
+    expect(write).toHaveBeenCalledTimes(1)
+  })
+  it('shares browser reads until an external storage event invalidates the snapshot', () => {
+    const storage = new MemoryStorage()
+    const initial = loadRendererPersistence(new MemoryStorage())
+    storage.setItem(RENDERER_PERSISTENCE_KEY, JSON.stringify(initial))
+    const events = new EventTarget()
+    vi.stubGlobal('window', {
+      localStorage: storage,
+      addEventListener: events.addEventListener.bind(events),
+    })
+    try {
+      const getItem = vi.spyOn(storage, 'getItem')
+      loadRendererOperatorPreferences()
+      for (let index = 0; index < 100; index++) loadRendererOperatorPreferences()
+      expect(getItem).toHaveBeenCalledTimes(1)
+      storage.setItem(RENDERER_PERSISTENCE_KEY, JSON.stringify({ ...initial, theme: 'zoot' }))
+      const changed = new Event('storage')
+      Object.assign(changed, { key: RENDERER_PERSISTENCE_KEY, storageArea: storage })
+      events.dispatchEvent(changed)
+      expect(loadRendererPersistence().theme).toBe('zoot')
+      expect(getItem).toHaveBeenCalledTimes(2)
+      saveRendererPersistence({ ...initial, theme: 'stronghold' })
+      expect(loadRendererPersistence().theme).toBe('stronghold')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('parses an unchanged storage snapshot once across repeated card preference reads', () => {
     const storage = new MemoryStorage()
     const initial = loadRendererPersistence(storage)

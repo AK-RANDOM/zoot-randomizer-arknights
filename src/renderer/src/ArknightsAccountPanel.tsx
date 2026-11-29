@@ -5,7 +5,11 @@ import type {
 } from '../../shared/arknightsAccount'
 import { resolveArknightsSkinIdentity } from '../../shared/arknightsAccountReconciliation'
 import type { OperatorDataset } from '../../shared/operator'
-import { notifyImportedArknightsAccountChanged } from './arknightsAccountState'
+import {
+  notifyImportedArknightsAccountChanged,
+  loadImportedArknightsAccount,
+  useImportedArknightsAccount,
+} from './arknightsAccountState'
 import './ArknightsAccountPanel.css'
 
 const SERVER_LABELS: Record<ArknightsAccountServer, string> = {
@@ -56,7 +60,7 @@ export default function ArknightsAccountPanel({
   const [server, setServer] = useState<ArknightsAccountServer>('en')
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
-  const [snapshot, setSnapshot] = useState<ImportedArknightsAccount | null>(null)
+  const snapshot = useImportedArknightsAccount() ?? null
   const [avatarImageUrl, setAvatarImageUrl] = useState<string | null>(null)
   const [warnings, setWarnings] = useState<string[]>([])
   const [busy, setBusy] = useState<'code' | 'sync' | 'clear' | null>(null)
@@ -65,23 +69,18 @@ export default function ArknightsAccountPanel({
 
   useEffect(() => {
     let active = true
-    void window.desktop
-      .getImportedArknightsAccount()
-      .then((next) => {
-        if (!active) return
-        setSnapshot(next)
-        if (next) {
-          setServer(next.server)
-        }
-      })
-      .catch((nextError) => {
-        if (!active) return
-        setError(formatError(nextError))
-      })
+    void loadImportedArknightsAccount().catch((nextError) => {
+      if (!active) return
+      setError(formatError(nextError))
+    })
     return () => {
       active = false
     }
   }, [])
+
+  useEffect(() => {
+    if (snapshot) setServer(snapshot.server)
+  }, [snapshot])
 
   useEffect(() => {
     let active = true
@@ -117,7 +116,6 @@ export default function ArknightsAccountPanel({
     setError(null)
     try {
       const result = await window.desktop.syncArknightsAccount(server, email, code)
-      setSnapshot(result.snapshot)
       notifyImportedArknightsAccountChanged(result.snapshot)
       setServer(result.snapshot.server)
       setWarnings(result.warnings)
@@ -135,7 +133,6 @@ export default function ArknightsAccountPanel({
     setError(null)
     try {
       await window.desktop.clearImportedArknightsAccount()
-      setSnapshot(null)
       notifyImportedArknightsAccountChanged(null)
       setWarnings([])
       setEmail('')

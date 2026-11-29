@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react'
+import { scheduleLayoutMeasurement } from './layoutMeasurements'
+import { observeNearViewport } from './viewportVisibility'
 
-export default function useOverflowScroll<Viewport extends HTMLElement>(value: string, enabled = true) {
+export default function useOverflowScroll<Viewport extends HTMLElement>(
+  value: string,
+  enabled = true,
+) {
   const viewportRef = useRef<Viewport>(null)
   const textRef = useRef<HTMLSpanElement>(null)
 
@@ -14,41 +19,66 @@ export default function useOverflowScroll<Viewport extends HTMLElement>(value: s
     const pixelsPerSecond = 30
     let animation: Animation | undefined
     let distance = 0
+    let visible = false
 
-    const measure = (): void => {
-      const overflow = Math.max(0, text.scrollWidth - viewport.clientWidth)
-      const nextDistance = reducedMotion.matches ? 0 : overflow
+    const read = (): (() => void) | undefined => {
+      const nextDistance = reducedMotion.matches
+        ? 0
+        : Math.max(0, text.scrollWidth - viewport.clientWidth)
       if (nextDistance === distance) return
-      distance = nextDistance
-      animation?.cancel()
-      if (distance === 0) return
+      return () => {
+        distance = nextDistance
+        animation?.cancel()
+        if (distance === 0) return
 
-      const travelMs = (distance / pixelsPerSecond) * 1000
-      const duration = 2 * (pauseMs + travelMs)
-      const start = 'translateX(0)'
-      const end = `translateX(-${distance}px)`
-      animation = text.animate(
-        [
-          { transform: start, offset: 0 },
-          { transform: start, offset: pauseMs / duration },
-          { transform: end, offset: (pauseMs + travelMs) / duration },
-          { transform: end, offset: (2 * pauseMs + travelMs) / duration },
-          { transform: start, offset: 1 },
-        ],
-        { duration, easing: 'linear', iterations: Infinity },
-      )
+        const travelMs = (distance / pixelsPerSecond) * 1000
+        const duration = 2 * (pauseMs + travelMs)
+        const start = 'translateX(0)'
+        const end = `translateX(-${distance}px)`
+        animation = text.animate(
+          [
+            { transform: start, offset: 0 },
+            { transform: start, offset: pauseMs / duration },
+            { transform: end, offset: (pauseMs + travelMs) / duration },
+            { transform: end, offset: (2 * pauseMs + travelMs) / duration },
+            { transform: start, offset: 1 },
+          ],
+          { duration, easing: 'linear', iterations: Infinity },
+        )
+      }
     }
 
-    measure()
+    let cancelMeasurement: (() => void) | undefined
+    const measure = (): void => {
+      if (!visible) return
+      cancelMeasurement?.()
+      cancelMeasurement = scheduleLayoutMeasurement(read)
+    }
     const observer = new ResizeObserver(measure)
-    observer.observe(viewport)
-    observer.observe(text)
+    const stopObserving = observeNearViewport(viewport, (nextVisible) => {
+      if (visible === nextVisible) return
+      visible = nextVisible
+      if (visible) {
+        observer.observe(viewport)
+        observer.observe(text)
+        measure()
+      } else {
+        observer.disconnect()
+        cancelMeasurement?.()
+        animation?.cancel()
+        distance = 0
+      }
+    })
 
     reducedMotion.addEventListener('change', measure)
+    document.fonts.addEventListener('loadingdone', measure)
 
     return () => {
       observer.disconnect()
+      stopObserving()
       reducedMotion.removeEventListener('change', measure)
+      document.fonts.removeEventListener('loadingdone', measure)
+      cancelMeasurement?.()
       animation?.cancel()
     }
   }, [value, enabled])

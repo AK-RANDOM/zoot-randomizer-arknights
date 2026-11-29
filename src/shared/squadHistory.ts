@@ -432,10 +432,16 @@ export function normalizeSquadHistory(value: unknown): SquadHistory {
   const empty: SquadHistory = { version: SQUAD_HISTORY_VERSION, entries: [] }
   if (!record(value) || value.version !== SQUAD_HISTORY_VERSION || !Array.isArray(value.entries))
     return empty
+  return {
+    version: SQUAD_HISTORY_VERSION,
+    entries: historyClone(selectHistoryEntries(value.entries.filter(entryValid))),
+  }
+}
+
+function selectHistoryEntries(entries: SquadHistoryEntry[]): SquadHistoryEntry[] {
   const seen = new Set<string>()
   const counts = new Map<SquadHistoryMode, number>()
-  const entries = value.entries
-    .filter(entryValid)
+  return entries
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .filter((entry) => {
       const count = counts.get(entry.mode) ?? 0
@@ -444,7 +450,25 @@ export function normalizeSquadHistory(value: unknown): SquadHistory {
       counts.set(entry.mode, count + 1)
       return true
     })
-  return { version: SQUAD_HISTORY_VERSION, entries: historyClone(entries) }
+}
+
+/**
+ * For private, already-normalized snapshots. Unchanged entries stay immutable
+ * and can retain their serialized representation; the incoming entry is always
+ * validated and detached from its caller. Use upsertSquadHistory for raw input.
+ */
+export function upsertNormalizedSquadHistory(
+  history: SquadHistory,
+  entry: SquadHistoryEntry,
+): SquadHistory {
+  const incoming = normalizeSquadHistory({ version: SQUAD_HISTORY_VERSION, entries: [entry] })
+  return {
+    version: SQUAD_HISTORY_VERSION,
+    entries: selectHistoryEntries([
+      ...incoming.entries,
+      ...history.entries.filter((current) => current.id !== entry.id),
+    ]),
+  }
 }
 
 export function upsertSquadHistory(history: SquadHistory, entry: SquadHistoryEntry): SquadHistory {

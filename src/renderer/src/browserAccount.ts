@@ -1,11 +1,12 @@
 import {
   ARKNIGHTS_ACCOUNT_SNAPSHOT_VERSION,
+  ARKNIGHTS_ACCOUNT_STORAGE_KEY,
   type ArknightsAccountServer,
   type ArknightsAccountSyncResult,
   type ImportedArknightsAccount,
 } from '../../shared/arknightsAccount'
 
-const snapshotKey = 'arknights-randomizer:account-snapshot:v1'
+const snapshotKey = ARKNIGHTS_ACCOUNT_STORAGE_KEY
 const accountApiOrigin = import.meta.env.VITE_WEB_ACCOUNT_API_ORIGIN
 
 async function accountRequest<T>(

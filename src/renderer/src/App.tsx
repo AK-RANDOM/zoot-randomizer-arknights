@@ -33,11 +33,11 @@ import {
   dismissWarning,
   loadGenderExclusions,
   loadRaceExclusions,
-  loadRendererPersistence,
+  loadAppTheme,
   loadUserSquadPresets,
   saveUserSquadPresets,
   saveOperatorArtwork,
-  updateRendererPersistence,
+  saveAppTheme,
   warningIsDismissed,
   type AppTheme,
 } from './rendererPersistence'
@@ -68,7 +68,7 @@ function displayDate(value: string | null | undefined): string {
 export default function App(): React.JSX.Element {
   const { showNotice, confirmAction } = useAppDialogs()
   const curatePresentation = useCuratePresentation()
-  const [theme, setTheme] = useState(() => loadRendererPersistence().theme)
+  const [theme, setTheme] = useState(loadAppTheme)
   const [operatorPreferences, setOperatorPreferences] = useState<OperatorPreferences>(() =>
     loadOperatorPreferences(),
   )
@@ -106,7 +106,7 @@ export default function App(): React.JSX.Element {
 
   const changeTheme = (next: AppTheme): void => {
     setTheme(next)
-    updateRendererPersistence((current) => ({ ...current, theme: next }))
+    saveAppTheme(next)
   }
 
   useEffect(() => {

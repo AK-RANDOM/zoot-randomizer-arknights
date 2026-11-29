@@ -16,6 +16,13 @@ vi.mock('electron', () => ({
 import { getArtworkStorageInfo, clearDownloadedArtwork } from './artworkStorage'
 
 describe('artwork cache accounting and cleanup', () => {
+  it('coalesces overlapping inventories and refreshes after completion', async () => {
+    const first = getArtworkStorageInfo()
+    expect(getArtworkStorageInfo()).toBe(first)
+    await first
+    expect(getArtworkStorageInfo()).not.toBe(first)
+    await getArtworkStorageInfo()
+  })
   it('warns only when a portable build actually falls back to profile storage', async () => {
     const root = mkdtempSync(join(tmpdir(), 'ak-artwork-portable-'))
     const previousRoot = cacheRoot

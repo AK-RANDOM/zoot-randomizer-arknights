@@ -1,5 +1,5 @@
 import { useAppDialogs } from './AppDialogs'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ArtworkStorageInfo, PortraitSyncProgress } from '../../shared/desktop'
 
 export default function ArtworkDownloadStatus(): React.JSX.Element {
@@ -7,39 +7,62 @@ export default function ArtworkDownloadStatus(): React.JSX.Element {
   const [progress, setProgress] = useState<PortraitSyncProgress | null>(null)
   const [storage, setStorage] = useState<ArtworkStorageInfo | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const refreshStorage = (): void => {
-    void window.desktop
+  const storageRequest = useRef<Promise<void> | null>(null)
+  const refreshAfterRequest = useRef(false)
+  const mounted = useRef(false)
+  const refreshStorage = useCallback(function refreshStorage(invalidate = false): void {
+    if (storageRequest.current) {
+      // A terminal download/clear may change files after the current scan began.
+      if (invalidate) refreshAfterRequest.current = true
+      return
+    }
+    refreshAfterRequest.current = false
+    const request = window.desktop
       .getArtworkStorageInfo()
-      .then(setStorage)
-      .catch((e: unknown) => setError(String(e)))
-  }
-  const run = (task: () => Promise<unknown>): void => {
+      .then((next) => {
+        if (mounted.current) setStorage(next)
+      })
+      .catch((e: unknown) => {
+        if (mounted.current) setError(String(e))
+      })
+      .finally(() => {
+        if (storageRequest.current === request) {
+          storageRequest.current = null
+          if (refreshAfterRequest.current && mounted.current) refreshStorage()
+        }
+      })
+    storageRequest.current = request
+  }, [])
+  const run = (task: () => Promise<unknown>, refresh = false): void => {
     setError(null)
     void task()
-      .then(refreshStorage)
+      .then(() => {
+        if (refresh) refreshStorage(true)
+      })
       .catch((e: unknown) => setError(String(e)))
   }
 
   useEffect(() => {
     let active = true
+    mounted.current = true
     refreshStorage()
     void window.desktop.getPortraitSyncProgress().then((next) => {
       if (active) {
         setProgress(next)
-        if (next.status !== 'downloading') refreshStorage()
       }
     })
     const unsubscribe = window.desktop.onPortraitSyncProgress((next) => {
       if (active) {
         setProgress(next)
-        if (next.status !== 'downloading') refreshStorage()
+        if (next.status !== 'downloading') refreshStorage(true)
       }
     })
     return () => {
       active = false
+      mounted.current = false
       unsubscribe()
     }
-  }, [])
+  }, [refreshStorage])
 
   if (!progress) {
     return <div className="artwork-download-status">Checking artwork cache…</div>
@@ -87,7 +110,7 @@ export default function ArtworkDownloadStatus(): React.JSX.Element {
                 message: 'Bundled assets and personal data will be preserved.',
               })
             )
-              run(() => window.desktop.clearDownloadedArtwork())
+              run(() => window.desktop.clearDownloadedArtwork(), true)
           }}
         >
           Clear Cache

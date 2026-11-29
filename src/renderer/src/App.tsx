@@ -50,8 +50,8 @@ const INVALID_RELEASE_RANGE_MESSAGE =
 const DEFAULT_DRAFT_TARGET_SIZE = 12
 const WINDOWS_DOWNLOAD_NOTICE = 'web-windows-download-banner'
 
-type AppTab = 'squads' | 'setup' | 'options'
-type SquadMode = 'standard' | 'garrison' | 'draft' | 'is-opening' | 'history'
+type AppTab = 'history' | 'squads' | 'setup' | 'options'
+type SquadMode = 'standard' | 'garrison' | 'draft' | 'is-opening'
 type PendingNavigation = { tab: AppTab } | { mode: SquadMode }
 interface GarrisonDispatchSession {
   request: GarrisonDispatchRequest
@@ -372,6 +372,7 @@ export default function App(): React.JSX.Element {
         {(
           [
             ['squads', 'Dispatch'],
+            ['history', 'History'],
             ['setup', 'Setup'],
             ['options', 'Options'],
           ] as const
@@ -396,7 +397,6 @@ export default function App(): React.JSX.Element {
               ['draft', 'Draft'],
               ['garrison', 'Garrison'],
               ['is-opening', 'IS Opening'],
-              ['history', 'History'],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -452,9 +452,9 @@ export default function App(): React.JSX.Element {
         />
       </RetainedDispatchPage>
 
-      <RetainedDispatchPage active={activeTab === 'squads' && squadMode === 'history'}>
+      <RetainedDispatchPage active={activeTab === 'history'}>
         <SquadHistoryFeature
-          active={activeTab === 'squads' && squadMode === 'history'}
+          active={activeTab === 'history'}
           operators={data.dataset?.operators ?? []}
         />
       </RetainedDispatchPage>

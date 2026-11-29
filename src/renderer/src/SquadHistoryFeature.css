@@ -1,6 +1,5 @@
 .squad-history-heading,
-.squad-history-entry-heading,
-.squad-history-tabs {
+.squad-history-entry-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -15,13 +14,6 @@
 }
 .squad-history-heading {
   margin-bottom: 16px;
-}
-.squad-history-tabs {
-  justify-content: flex-start;
-  margin-bottom: 16px;
-}
-.squad-history-tabs button[aria-pressed='true'] {
-  border-color: var(--app-accent, #e5aa44);
 }
 .squad-history-list {
   display: flex;

@@ -14,11 +14,14 @@ describe('squad presets', () => {
   it('defines the required built-in presets with visible slot mappings', () => {
     expect(BUILT_IN_SQUAD_PRESETS.map((preset) => preset.name)).toEqual([
       'No constraint',
-      'Operation 6-7 Comp',
-      'Dev recommended',
+      'Dev Recommended - Strict',
+      'Dev Recommended - Lax',
+      'Operation 6-7',
     ])
 
-    const operation = BUILT_IN_SQUAD_PRESETS[1].configuration
+    const operation = BUILT_IN_SQUAD_PRESETS.find(
+      (preset) => preset.id === 'builtin:operation-6-7',
+    )!.configuration
     expect(operation.squadSize).toBe(12)
     expect(operation.rarity[6]).toEqual({ min: 1, max: 1 })
     expect(operation.rarity[5]).toEqual({ min: 3, max: 3 })
@@ -50,7 +53,9 @@ describe('squad presets', () => {
     ])
     expect(operation.slots[0].mandatoryExclusivityGroup).toBe('amiya-forms')
 
-    const recommended = BUILT_IN_SQUAD_PRESETS[2].configuration
+    const recommended = BUILT_IN_SQUAD_PRESETS.find(
+      (preset) => preset.id === 'builtin:dev-recommended',
+    )!.configuration
     expect(recommended.rarity[6]).toEqual({ min: 1, max: 1 })
     expect(recommended.rarity[5]).toEqual({ min: 5, max: 5 })
     expect(recommended.rarity[4]).toEqual({ min: 4, max: 4 })
@@ -74,6 +79,36 @@ describe('squad presets', () => {
     ])
   })
 
+  it('defines the Lax rarity mix with at least one operator per class', () => {
+    const lax = BUILT_IN_SQUAD_PRESETS.find(
+      (preset) => preset.id === 'builtin:dev-recommended-lax',
+    )!.configuration
+    expect(lax.squadSize).toBe(12)
+    expect(lax.rarity).toEqual({
+      6: { min: 2, max: 2 },
+      5: { min: 6, max: 6 },
+      4: { min: 3, max: 3 },
+    })
+    expect(lax.rarityGroups).toEqual({ lte3: { min: 1, max: 1 } })
+    for (const operatorClass of operatorClasses) {
+      expect(lax.class[operatorClass]).toEqual({ min: 1, max: 12 })
+    }
+    expect(lax.slots.map((slot) => slot.rarities)).toEqual([
+      [6],
+      [6],
+      [5],
+      [5],
+      [5],
+      [5],
+      [5],
+      [5],
+      [4],
+      [4],
+      [4],
+      [1, 2, 3],
+    ])
+  })
+
   it('applies only squad-side configuration and preserves operator filters', () => {
     const current = createDefaultConstraints()
     current.release.server = 'cn'
@@ -91,7 +126,10 @@ describe('squad presets', () => {
 
   it('applies built-in preset slot constraints directly to the active grid', () => {
     const current = createDefaultConstraints()
-    const applied = applySquadConfiguration(current, BUILT_IN_SQUAD_PRESETS[1].configuration)
+    const applied = applySquadConfiguration(
+      current,
+      BUILT_IN_SQUAD_PRESETS.find((preset) => preset.id === 'builtin:operation-6-7')!.configuration,
+    )
 
     expect(applied.slots[0]).toEqual({
       rarities: [5],

@@ -1082,6 +1082,22 @@ export default function StandardSquadFeature({
               Operator Pool ({availableChainOperators.length} / {chainPoolSize})
             </summary>
             <div className="squad-filter-content">
+            <div className="squad-size-heading">
+              <span>Squad constraints</span>
+              <button
+                className="danger-button"
+                type="button"
+                disabled={!canResetConstraints}
+                onClick={resetConstraints}
+                title={
+                  selectedPreset
+                    ? `Reset to ${selectedPreset.name}`
+                    : 'Reset custom squad constraints'
+                }
+              >
+                Reset
+              </button>
+            </div>
               <div className="chain-pool-toolbar">
                 <div
                   className="draft-status-main chain-pool-views"

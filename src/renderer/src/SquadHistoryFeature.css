@@ -1,0 +1,106 @@
+.squad-history-heading,
+.squad-history-entry-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.squad-history-heading h2,
+.squad-history-entry h3 {
+  margin: 0;
+}
+.squad-history-entry h3 {
+  font-size: 0.95rem;
+}
+.squad-history-heading {
+  margin-bottom: 16px;
+}
+.squad-history-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.squad-history-list > li {
+  flex: 0 1 360px;
+  min-width: 0;
+  width: 100%;
+}
+.squad-history-list > li:not([data-mode='is-opening']) {
+  /* Twelve 40px cards, eleven 6px gaps, and the entry padding/border. */
+  flex-basis: 572px;
+  container-type: inline-size;
+}
+.squad-history-entry {
+  padding: 12px;
+  border: 1px solid #414149;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.squad-history-entry-heading {
+  margin-bottom: 12px;
+}
+.squad-history-entry-heading > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.squad-history-entry time {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--app-muted, #aaaab3);
+}
+.squad-history-thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.squad-history-opening-info {
+  margin-bottom: 12px;
+  color: var(--app-muted, #aaaab3);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.squad-history-thumbnails .squad-history-setup-icon {
+  border: 0;
+  background: transparent;
+}
+.squad-history-setup-icon img {
+  object-fit: contain;
+}
+.squad-history-thumbnails .release-representative {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+.squad-history-entry--squad .squad-history-thumbnails {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 40px));
+  grid-auto-flow: row;
+}
+.squad-history-entry--squad .squad-history-thumbnails .release-representative {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  min-width: 0;
+}
+@container (width < 572px) {
+  .squad-history-entry--squad .squad-history-thumbnails {
+    grid-template-columns: repeat(6, minmax(0, 40px));
+    grid-template-rows: repeat(2, auto);
+    grid-auto-flow: column;
+    justify-content: center;
+  }
+}
+@media (max-width: 759px) {
+  .squad-history-tabs {
+    flex-wrap: wrap;
+  }
+  .squad-history-panel button {
+    min-height: 44px;
+  }
+}

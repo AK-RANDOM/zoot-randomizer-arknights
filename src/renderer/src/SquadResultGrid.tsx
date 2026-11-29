@@ -5,9 +5,11 @@ import './SquadResultGrid.css'
 export default function SquadResultGrid({
   result,
   forImage = false,
+  showPersonalProgression = true,
 }: {
   result: SquadShareResult
   forImage?: boolean
+  showPersonalProgression?: boolean
 }): React.JSX.Element {
   return (
     <div
@@ -26,7 +28,7 @@ export default function SquadResultGrid({
                 responsiveCompact={!forImage}
                 operator={operator}
                 replayOnRandomize={false}
-                showPersonalProgression={!forImage}
+                showPersonalProgression={!forImage && showPersonalProgression}
                 scrollName={!forImage}
               />
               {isOverflow && <span className="squad-result-overflow">Overflow</span>}

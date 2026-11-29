@@ -108,8 +108,42 @@ export const BUILT_IN_SQUAD_PRESETS: SquadPreset[] = [
     configuration: createNoConstraintConfiguration(12),
   },
   {
+    id: 'builtin:dev-recommended',
+    name: 'Dev Recommended - Strict',
+    builtIn: true,
+    configuration: {
+      ...createNoConstraintConfiguration(12),
+      rarity: {
+        6: exact(1),
+        5: exact(5),
+        4: exact(4),
+      },
+      rarityGroups: {
+        lte3: exact(2),
+      },
+      class: classMinimums(1),
+      slots: mappedSlots([[6], [5], [5], [5], [5], [5], [4], [4], [4], [4], [1, 2, 3], [1, 2, 3]]),
+    },
+  },
+  {
+    id: 'builtin:dev-recommended-lax',
+    name: 'Dev Recommended - Lax',
+    builtIn: true,
+    configuration: {
+      ...createNoConstraintConfiguration(12),
+      rarity: {
+        6: exact(2),
+        5: exact(6),
+        4: exact(3),
+      },
+      rarityGroups: { lte3: exact(1) },
+      class: classMinimums(1),
+      slots: mappedSlots([[6], [6], [5], [5], [5], [5], [5], [5], [4], [4], [4], [1, 2, 3]]),
+    },
+  },
+  {
     id: 'builtin:operation-6-7',
-    name: 'Operation 6-7 Comp',
+    name: 'Operation 6-7',
     builtIn: true,
     configuration: {
       ...createNoConstraintConfiguration(12),
@@ -134,24 +168,6 @@ export const BUILT_IN_SQUAD_PRESETS: SquadPreset[] = [
         slots[0].mandatoryExclusivityGroup = 'amiya-forms'
         return slots
       })(),
-    },
-  },
-  {
-    id: 'builtin:dev-recommended',
-    name: 'Dev recommended',
-    builtIn: true,
-    configuration: {
-      ...createNoConstraintConfiguration(12),
-      rarity: {
-        6: exact(1),
-        5: exact(5),
-        4: exact(4),
-      },
-      rarityGroups: {
-        lte3: exact(2),
-      },
-      class: classMinimums(1),
-      slots: mappedSlots([[6], [5], [5], [5], [5], [5], [4], [4], [4], [4], [1, 2, 3], [1, 2, 3]]),
     },
   },
 ]

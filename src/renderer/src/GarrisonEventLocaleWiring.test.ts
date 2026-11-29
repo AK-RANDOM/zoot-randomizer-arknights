@@ -12,7 +12,7 @@ describe('Garrison event region vs App Localization integration', () => {
     expect(app).toContain('metadataRegion={operatorPreferences.metadataRegion}')
     expect(app).toContain('gameLocale={operatorPreferences.gameLocale}')
     expect(feature).toContain('getGarrisonEvents(metadataRegion, gameLocale)')
-    expect(feature).toContain('}, [metadataRegion, gameLocale, operators])')
+    expect(feature).toContain('}, [metadataRegion, gameLocale, operators, active])')
     expect(feature).toContain("setEventId('')")
     expect(feature).toContain("'Quick add event'")
     expect(feature).toContain('<EventSelectorDropdown')

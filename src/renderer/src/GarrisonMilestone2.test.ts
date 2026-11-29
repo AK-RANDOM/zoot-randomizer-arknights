@@ -36,8 +36,8 @@ describe('Garrison Squad M2', () => {
     const feature = read('./GarrisonSquadFeature.tsx')
     expect(editor).not.toContain('StageNameInput')
     expect(feature).toContain('className="garrison-stage-name"')
-    expect(feature).toContain(
-      'changeStageEditor({ ...stageEditor.stage, name: event.target.value })',
+    expect(feature).toMatch(
+      /changeStageEditor\(\{\s*\.\.\.stageEditor.stage,\s*name: event.target.value,?\s*\}\)/,
     )
   })
 

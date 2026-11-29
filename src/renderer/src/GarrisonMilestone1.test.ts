@@ -9,8 +9,7 @@ describe('Garrison Squad M1', () => {
     expect(app).toContain("type SquadMode = 'standard' | 'garrison' | 'draft'")
     expect(app).toContain("['garrison', 'Garrison']")
     expect(app).toContain('<GarrisonSquadFeature')
-    expect(app).toContain("if (mode === 'garrison') setRetainGarrison(true)")
-    expect(app).not.toContain('setRetainGarrison(false)')
+    expect(app).toContain('suspendEffects={false}')
     expect(app).not.toContain('This Garrison has unsaved changes')
   })
 

@@ -5,8 +5,10 @@ import type { ImportedArknightsAccount } from '../../shared/arknightsAccount'
 import { importedAccountOperatorState } from '../../shared/arknightsAccountReconciliation'
 import { resolveAppearanceChoice } from './operatorAppearance'
 import MiniOperatorCard from './MiniOperatorCard'
+import useArtworkVisibility from './useArtworkVisibility'
 
 function PoolAvatar({ operator, choice, randomSeed, accountAppearance, metadataRegion }) {
+  const { ref, ready } = useArtworkVisibility<HTMLImageElement | HTMLSpanElement>()
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const resolved = resolveAppearanceChoice(
     operator,
@@ -16,6 +18,7 @@ function PoolAvatar({ operator, choice, randomSeed, accountAppearance, metadataR
     metadataRegion,
   )
   useEffect(() => {
+    if (!ready) return
     let active = true
     setImageUrl(null)
     let request
@@ -37,17 +40,21 @@ function PoolAvatar({ operator, choice, randomSeed, accountAppearance, metadataR
         ? window.desktop.getOperatorAvatarAsset(art.avatarId)
         : window.desktop.getOperatorPromotionAvatar(operator.id, promotionArt)
     }
-    void request.then((next) => {
-      if (active) setImageUrl(next)
-    })
+    void request
+      .then((next) => {
+        if (active) setImageUrl(next)
+      })
+      .catch(() => {
+        if (active) setImageUrl(null)
+      })
     return () => {
       active = false
     }
-  }, [operator, resolved])
+  }, [operator, resolved, ready])
   return imageUrl ? (
-    <img className="pool-avatar" src={imageUrl} alt="" draggable={false} />
+    <img ref={ref} className="pool-avatar" src={imageUrl} alt="" draggable={false} />
   ) : (
-    <span className="pool-avatar pool-avatar--fallback" aria-hidden="true">
+    <span ref={ref} className="pool-avatar pool-avatar--fallback" aria-hidden="true">
       {operator.name.slice(0, 1)}
     </span>
   )

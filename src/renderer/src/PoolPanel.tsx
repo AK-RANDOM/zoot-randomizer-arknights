@@ -38,7 +38,7 @@ function PoolPanel({
   const [search, setSearch] = useState('')
   const localPresentation = useCuratePresentation()
   const {
-    groupBy,
+    groupBy: selectedGroupBy,
     setGroupBy,
     groupDirection,
     setGroupDirection,
@@ -49,6 +49,7 @@ function PoolPanel({
     reversedGroups,
     setReversedGroups,
   } = presentation ?? localPresentation
+  const groupBy = selectedGroupBy === 'accountState' && !importedAccount ? 'none' : selectedGroupBy
   const [appearanceOperator, setAppearanceOperator] = useState(null)
   const globalFilterEligible = useMemo(
     () => buildGlobalFilterOperatorPool(dataset.operators, constraints),
@@ -194,6 +195,7 @@ function PoolPanel({
           </select>
         </label>
         <PoolSortControls
+          hasAccount={Boolean(importedAccount)}
           operatorSort={operatorSort}
           groupBy={groupBy}
           onSortChange={setOperatorSort}
@@ -309,7 +311,9 @@ function PoolPanel({
                         }
                         appearanceName={appearanceLabel(
                           operator,
-                          appearanceChoice,
+                          appearanceChoice === 'account' && !importedAccount
+                            ? 'e2'
+                            : appearanceChoice,
                           preferences.gameLocale,
                           preferences.appearanceRandomSeed,
                           resolveAccountAppearance(

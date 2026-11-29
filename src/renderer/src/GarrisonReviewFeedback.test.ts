@@ -8,7 +8,9 @@ describe('Garrison review refinements', () => {
     const selector = read('./OperatorSelectorBase.tsx')
     expect(picker).toContain('includeInternalId={false}')
     expect(selector).toContain("import OperatorAvatar from './CompactOperatorAvatar'")
-    expect(read('./CompactOperatorAvatar.tsx')).toContain('useOperatorAppearanceAvatar(operator)')
+    expect(read('./CompactOperatorAvatar.tsx')).toContain(
+      'useOperatorAppearanceAvatar(operator, undefined, ready)',
+    )
   })
 
   it('keeps Standard reserved operators and alters visible with disabled reasons', () => {

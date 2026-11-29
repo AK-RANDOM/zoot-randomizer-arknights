@@ -54,11 +54,6 @@ const globalFilterCss = readFileSync(new URL('./GlobalPoolFeature.css', import.m
 const appSource = readFileSync(new URL('./App.tsx', import.meta.url), 'utf8')
 const operatorCardSource = readFileSync(new URL('./OperatorCard.tsx', import.meta.url), 'utf8')
 
-const accountStateSource = readFileSync(
-  new URL('./arknightsAccountState.ts', import.meta.url),
-  'utf8',
-)
-
 describe('Issue #78 follow-up account UX', () => {
   it('places compact account management at the top of Options without an Account subtab', () => {
     expect(optionsSource).toContain('<ArknightsAccountPanel dataset={dataset} />')
@@ -76,11 +71,6 @@ describe('Issue #78 follow-up account UX', () => {
     expect(optionsSource).not.toContain('artwork-choice-group')
     expect(appSource).toContain("choice === 'account'")
     expect(appSource).toContain("'account' as OperatorAppearanceChoice")
-  })
-
-  it('invalidates account appearance state when equipped skins change', () => {
-    expect(accountStateSource).toContain('operator.equippedSkinId')
-    expect(accountStateSource).toContain('form.equippedSkinId')
   })
 
   it('rejects an account progression End bound lower than Start', () => {

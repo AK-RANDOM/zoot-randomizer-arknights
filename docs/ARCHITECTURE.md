@@ -140,6 +140,7 @@ The persisted root includes:
 
 - Operator preferences.
 - User squad presets.
+- Versioned Standard, finalized Draft, and IS Opening result history.
 - Dismissed warning flags.
 - Selected Draft Rulebook.
 - Race exclusions.
@@ -156,6 +157,18 @@ RulebookLibraryEntry
 ```
 
 Editor persistence validity is deliberately separate from execution/export validity. A temporarily invalid in-progress Rulebook remains persisted so an unfinished edit survives reload; execution and export remain blocked until `validateDraftRulebook()` succeeds. Structurally corrupted storage that the editor cannot render safely is rejected during persistence normalization.
+
+Standard results are captured only after successful generation by `StandardSquadHistoryRecorder`. Full rolls start a new run; slot and batch rerolls replace that run's latest result and increment its reroll count. Clearing a squad or unmounting Standard ends tracking without deleting history. Keep controls do not write history. The current Standard UI has no manual replacement action; the recorder supports an explicit edit capture for a future caller without adding one here.
+
+History v1 keeps the latest 20 entries per mode, ordered by run creation time. Each entry owns a JSON snapshot of ordered members with fallback names/class/rarity, effective pool IDs, setup name, app/data provenance, and account/Curate eligibility settings. Standard snapshots also retain user constraints and Keep protection. Chain entries include exhaustion and retain the chain's original data/eligibility context. Snapshots describe the latest result, not every earlier reroll, and do not promise deterministic replay.
+
+`useDraftSession` sends successful starts and all terminal transitions to `DraftSquadHistoryRecorder`. The recorder freezes the Rulebook, resolved configuration, pool labels and provenance at start, then writes once at automatic completion or manual finalization. Resetting or abandoning an active Draft writes nothing. Finalized entries include partial/empty rosters, final economy/capacity/completion reason, and the complete offer/action log. Capture occurs in committed event handlers rather than state updater functions or render effects, so React rerenders do not duplicate entries.
+
+`SquadHistoryFeature` is its own Dispatch tab, filtered to Standard, Draft, or IS Opening. It shows a simple list of squad cards with a setup label, timestamp, operator thumbnails, and the existing text/PNG share button on each card. There is no selection/detail pane, constraints list, or action log in this browser. Stored names, classes and rarities override current labels; current metadata supplies artwork only, with synthetic fallback operators when IDs are missing. No browsing or sharing action mutates an active squad.
+
+`ISOpeningSquadHistoryRecorder` stores successful complete openings, including temporary recruits and the theme/squad/voucher/Hope share context. The difficulty label remains optional in stored snapshots for compatibility and is not displayed in history. IS history cards show the rolled squad icon, voucher-set card, then the three operators, and display starting Hope. History cards wrap at a compact width. Full rolls create entries; completed manual selections and slot rerolls update the current entry. Randomize All captures the newly chosen squad and vouchers directly rather than reading stale React state. Clear resets tracking without deleting entries. All four construction modes share the same toolbar Clear control. Draft reset never finalizes an unfinished run; Garrison preserves the stage table and supports undo.
+
+History uses the existing renderer root with its own nested schema version. Older roots default to empty history; malformed entries are rejected individually without checking against the currently installed operator dataset. There is no active-run restoration. Storage failure follows the existing best-effort persistence behavior and cannot prevent squad generation. Browser and Windows storage remain independent.
 
 ## Operator data lifecycle
 

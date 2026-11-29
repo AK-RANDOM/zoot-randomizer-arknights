@@ -11,15 +11,27 @@ export function artworkRoot(): string {
   return join(app.getPath('userData'), 'operator-data')
 }
 
-export async function getArtworkStorageInfo(): Promise<ArtworkStorageInfo> {
+let storageScan: Promise<ArtworkStorageInfo> | undefined
+
+export function getArtworkStorageInfo(): Promise<ArtworkStorageInfo> {
+  if (storageScan) return storageScan
+  const scan = scanArtworkStorage().finally(() => {
+    if (storageScan === scan) storageScan = undefined
+  })
+  storageScan = scan
+  return scan
+}
+
+async function scanArtworkStorage(): Promise<ArtworkStorageInfo> {
+  const root = artworkRoot()
   const categories = await Promise.all(
     CATEGORIES.map(async (name) => {
       let files = 0
       let bytes = 0
       try {
-        for (const entry of await readdir(join(artworkRoot(), name), { withFileTypes: true })) {
+        for (const entry of await readdir(join(root, name), { withFileTypes: true })) {
           if (!entry.isFile() || !entry.name.endsWith('.png')) continue
-          const size = await stat(join(artworkRoot(), name, entry.name))
+          const size = await stat(join(root, name, entry.name))
           files++
           bytes += size.size
         }
@@ -35,7 +47,7 @@ export async function getArtworkStorageInfo(): Promise<ArtworkStorageInfo> {
     portableExecutableDir: process.env['PORTABLE_EXECUTABLE_DIR'],
   })
   return {
-    path: artworkRoot(),
+    path: root,
     warning:
       portableData && resolve(app.getPath('userData')) !== resolve(portableData)
         ? 'Portable storage is unavailable. Files are being stored in your Windows user profile instead.'
@@ -53,11 +65,14 @@ export async function openArtworkStorageFolder(): Promise<void> {
 }
 
 export async function clearDownloadedArtwork(): Promise<ArtworkStorageInfo> {
+  // Finish any old inventory scan before deletion, then calculate fresh totals.
+  await storageScan?.catch(() => undefined)
   const root = resolve(artworkRoot())
   for (const category of CATEGORIES) {
     const target = resolve(root, category)
     if (!target.startsWith(root + sep)) throw new Error('Invalid artwork cache location')
     await rm(target, { recursive: true, force: true })
   }
+  await storageScan?.catch(() => undefined)
   return getArtworkStorageInfo()
 }

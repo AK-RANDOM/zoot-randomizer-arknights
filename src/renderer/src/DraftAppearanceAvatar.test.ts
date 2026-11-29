@@ -30,7 +30,7 @@ describe('Draft square appearance avatars', () => {
 
   it('uses the selected appearance for completed draft history icons', () => {
     expect(sessionSource).toContain('<CompactOperatorAvatar')
-    expect(compactAvatarSource).toContain('useOperatorAppearanceAvatar(operator)')
+    expect(compactAvatarSource).toContain('useOperatorAppearanceAvatar(operator, undefined, ready)')
     expect(sessionSource).not.toContain('.getOperatorImage(operator.id)')
   })
 })

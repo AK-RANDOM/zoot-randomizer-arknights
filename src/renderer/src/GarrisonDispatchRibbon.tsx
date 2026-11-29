@@ -16,13 +16,13 @@ export default function GarrisonDispatchRibbon({
       <div>
         <strong>Garrison · {controls.stageName}</strong>
         <p>
-          {ready ? `${operatorIds.length} operators ready to assign.` : hint} Leaving this tab
-          discards this attempt.
+          {ready ? `${operatorIds.length} operators ready to assign.` : hint} Leaving this page
+          requires discarding the attempt.
         </p>
       </div>
       <div className="garrison-dispatch-ribbon-actions">
         <button type="button" className="secondary-button" onClick={controls.onCancel}>
-          Cancel
+          Discard attempt
         </button>
         <button
           type="button"

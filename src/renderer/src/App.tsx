@@ -1,7 +1,10 @@
+import SquadHistoryFeature from './SquadHistoryFeature'
+import { createHistoryContext } from '../../shared/squadHistory'
 import { useAppDialogs } from './AppDialogs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import DraftPanel from './DraftPanel'
 import DraftConfirmationDialog from './DraftConfirmationDialog'
+import RetainedDispatchPage from './RetainedDispatchPage'
 import GarrisonSquadFeature from './GarrisonSquadFeature'
 import {
   garrisonDispatchPool,
@@ -14,7 +17,6 @@ import useCuratePresentation from './useCuratePresentation'
 import OptionsPanel from './OptionsPanel'
 import StandardSquadFeature from './StandardSquadFeature'
 import useOperatorDataset from './useOperatorDataset'
-import { DRAFT_SESSION_RESET_EVENT } from './useDraftSession'
 import { createDefaultConstraints, type RandomizerConstraints } from '../../shared/constraints'
 import type { GameLocale, Operator, ReleaseServer } from '../../shared/operator'
 import {
@@ -26,13 +28,16 @@ import {
 } from '../../shared/operatorPool'
 import { releaseRangeIsValid, remapReleaseConstraintServer } from '../../shared/releaseBounds'
 import { loadOperatorPreferences, saveOperatorPreferences } from './operatorPreferencesStorage'
+import type { StoredSquadPreset } from '../../shared/presets'
 import {
   dismissWarning,
   loadGenderExclusions,
   loadRaceExclusions,
-  loadRendererPersistence,
+  loadAppTheme,
+  loadUserSquadPresets,
+  saveUserSquadPresets,
   saveOperatorArtwork,
-  updateRendererPersistence,
+  saveAppTheme,
   warningIsDismissed,
   type AppTheme,
 } from './rendererPersistence'
@@ -45,10 +50,9 @@ const INVALID_RELEASE_RANGE_MESSAGE =
 const DEFAULT_DRAFT_TARGET_SIZE = 12
 const WINDOWS_DOWNLOAD_NOTICE = 'web-windows-download-banner'
 
-type AppTab = 'squads' | 'setup' | 'options'
+type AppTab = 'history' | 'squads' | 'setup' | 'options'
 type SquadMode = 'standard' | 'garrison' | 'draft' | 'is-opening'
 type PendingNavigation = { tab: AppTab } | { mode: SquadMode }
-
 interface GarrisonDispatchSession {
   request: GarrisonDispatchRequest
   constraints: RandomizerConstraints
@@ -62,9 +66,9 @@ function displayDate(value: string | null | undefined): string {
 }
 
 export default function App(): React.JSX.Element {
-  const { showNotice } = useAppDialogs()
+  const { showNotice, confirmAction } = useAppDialogs()
   const curatePresentation = useCuratePresentation()
-  const [theme, setTheme] = useState(() => loadRendererPersistence().theme)
+  const [theme, setTheme] = useState(loadAppTheme)
   const [operatorPreferences, setOperatorPreferences] = useState<OperatorPreferences>(() =>
     loadOperatorPreferences(),
   )
@@ -81,9 +85,16 @@ export default function App(): React.JSX.Element {
   const [squadMode, setSquadMode] = useState<SquadMode>('standard')
   const [poolRevision, setPoolRevision] = useState(0)
   const [draftActive, setDraftActive] = useState(false)
-  const [garrisonDispatch, setGarrisonDispatch] = useState<GarrisonDispatchSession | null>(null)
-  const [retainGarrison, setRetainGarrison] = useState(false)
+  const [garrisonDraftActive, setGarrisonDraftActive] = useState(false)
+  const [draftRevision, setDraftRevision] = useState(0)
+  const [garrisonManualEditing, setGarrisonManualEditing] = useState(false)
+  const [garrisonManualEditRevision, setGarrisonManualEditRevision] = useState(0)
   const [pendingNavigation, setPendingNavigation] = useState<PendingNavigation | null>(null)
+  const [garrisonDispatch, setGarrisonDispatch] = useState<GarrisonDispatchSession | null>(null)
+  const [userPresets, setUserPresets] = useState<StoredSquadPreset[]>(loadUserSquadPresets)
+  useEffect(() => {
+    saveUserSquadPresets(userPresets)
+  }, [userPresets])
   const [showWindowsDownloadNotice, setShowWindowsDownloadNotice] = useState(
     () => window.desktop.platform === 'browser' && !warningIsDismissed(WINDOWS_DOWNLOAD_NOTICE),
   )
@@ -95,7 +106,7 @@ export default function App(): React.JSX.Element {
 
   const changeTheme = (next: AppTheme): void => {
     setTheme(next)
-    updateRendererPersistence((current) => ({ ...current, theme: next }))
+    saveAppTheme(next)
   }
 
   useEffect(() => {
@@ -167,18 +178,31 @@ export default function App(): React.JSX.Element {
       garrisonDispatch ? new Set(garrisonDispatch.pool.map((operator) => operator.id)) : undefined,
     [garrisonDispatch?.pool],
   )
-  const startGarrisonDispatch = (request: GarrisonDispatchRequest): void => {
-    setRetainGarrison(true)
-    setGarrisonDispatch({
-      request,
-      constraints: structuredClone(constraints),
-      pool: garrisonDispatchPool(finalOperatorPool, request.excludedOperatorIds),
-    })
+  const startGarrisonDispatch = useCallback(
+    (request: GarrisonDispatchRequest): void => {
+      setGarrisonDispatch({
+        request,
+        constraints: structuredClone(constraints),
+        pool: garrisonDispatchPool(finalOperatorPool, request.excludedOperatorIds),
+      })
+      setError(null)
+      setSquadMode(request.mode)
+    },
+    [constraints, finalOperatorPool],
+  )
+  const cancelGarrisonDispatch = async (): Promise<void> => {
+    if (!garrisonDispatch) return
+    if (
+      !(await confirmAction({
+        title: 'Discard this Garrison squad attempt?',
+        message: `Discard the unconfirmed squad for “${garrisonDispatch.request.stageName}”? The Garrison stage will stay unchanged.`,
+      }))
+    )
+      return
+    setGarrisonDispatch(null)
+    setSquadMode('garrison')
     setError(null)
-    setSquadMode(request.mode)
-  }
-  const cancelGarrisonDispatch = (): void => {
-    selectSquadMode('garrison')
+    setMessage('Squad generation discarded; the Garrison stage was not changed.')
   }
   const dispatchControls: GarrisonDispatchControls | undefined = garrisonDispatch
     ? {
@@ -263,55 +287,52 @@ export default function App(): React.JSX.Element {
     )
   }
 
-  const confirmDraftExit = (): void => {
+  const leavingActiveDraft =
+    activeTab === 'squads' &&
+    squadMode === 'draft' &&
+    (garrisonDispatch?.request.mode === 'draft' ? garrisonDraftActive : draftActive)
+  const leavingGarrisonAttempt =
+    activeTab === 'squads' &&
+    garrisonDispatch !== null &&
+    squadMode === garrisonDispatch.request.mode
+  const leavingManualGarrison =
+    activeTab === 'squads' && squadMode === 'garrison' && garrisonManualEditing
+  const needsDiscardConfirmation =
+    leavingActiveDraft || leavingGarrisonAttempt || leavingManualGarrison
+  const confirmInterimExit = (): void => {
     if (!pendingNavigation) return
-    window.dispatchEvent(new Event(DRAFT_SESSION_RESET_EVENT))
-    setDraftActive(false)
+    if (leavingGarrisonAttempt) {
+      setGarrisonDispatch(null)
+      setGarrisonDraftActive(false)
+    } else if (leavingManualGarrison) {
+      setGarrisonManualEditRevision((current) => current + 1)
+      setGarrisonManualEditing(false)
+    } else {
+      setDraftRevision((current) => current + 1)
+      setDraftActive(false)
+    }
     setError(null)
     if ('tab' in pendingNavigation) setActiveTab(pendingNavigation.tab)
-    else {
-      if (pendingNavigation.mode === 'garrison') setRetainGarrison(true)
-      setSquadMode(pendingNavigation.mode)
-    }
+    else setSquadMode(pendingNavigation.mode)
     setPendingNavigation(null)
   }
   const selectMainTab = (tab: AppTab): void => {
     if (tab === activeTab) return
-    if (garrisonDispatch) {
+    if (needsDiscardConfirmation) {
       setPendingNavigation({ tab })
       return
     }
-    if (activeTab === 'squads' && squadMode === 'draft' && draftActive) {
-      setPendingNavigation({ tab })
-      return
-    }
-    setGarrisonDispatch(null)
     setError(null)
     setActiveTab(tab)
   }
   const selectSquadMode = (mode: SquadMode): void => {
     if (mode === squadMode) return
-    if (garrisonDispatch) {
+    if (needsDiscardConfirmation) {
       setPendingNavigation({ mode })
       return
     }
-    if (squadMode === 'draft' && draftActive) {
-      setPendingNavigation({ mode })
-      return
-    }
-    if (mode === 'garrison') setRetainGarrison(true)
-    setGarrisonDispatch(null)
     setError(null)
     setSquadMode(mode)
-  }
-  const confirmDispatchNavigation = (): void => {
-    if (!pendingNavigation) return
-    setGarrisonDispatch(null)
-    setError(null)
-    setMessage('Squad generation discarded; the Garrison stage was not changed.')
-    if ('tab' in pendingNavigation) setActiveTab(pendingNavigation.tab)
-    else setSquadMode(pendingNavigation.mode)
-    setPendingNavigation(null)
   }
 
   return (
@@ -351,6 +372,7 @@ export default function App(): React.JSX.Element {
         {(
           [
             ['squads', 'Dispatch'],
+            ['history', 'History'],
             ['setup', 'Setup'],
             ['options', 'Options'],
           ] as const
@@ -390,37 +412,66 @@ export default function App(): React.JSX.Element {
         </nav>
       )}
 
-      {activeTab === 'squads' && squadMode === 'standard' && (
+      <RetainedDispatchPage
+        active={
+          activeTab === 'squads' &&
+          squadMode === 'standard' &&
+          garrisonDispatch?.request.mode !== 'standard'
+        }
+      >
         <StandardSquadFeature
-          key={garrisonDispatch ? 'garrison' : 'standard'}
+          userPresets={userPresets}
+          setUserPresets={setUserPresets}
           dataset={data.dataset}
-          constraints={garrisonDispatch?.constraints ?? constraints}
-          finalOperatorPool={garrisonDispatch?.pool ?? finalOperatorPool}
+          constraints={constraints}
+          historyPreferences={operatorPreferences}
+          dataPackageId={data.dataInfo?.packageId}
+          finalOperatorPool={finalOperatorPool}
           resetRevision={poolRevision + data.updateRevision}
-          onConstraintsChange={garrisonDispatch ? updateDispatchConstraints : updateConstraints}
-          garrisonDispatch={dispatchControls}
+          onConstraintsChange={updateConstraints}
           onMessage={setMessage}
           onError={setError}
         />
-      )}
+      </RetainedDispatchPage>
 
-      {(retainGarrison || (activeTab === 'squads' && squadMode === 'garrison')) && (
-        <div hidden={activeTab !== 'squads' || squadMode !== 'garrison'}>
-          <GarrisonSquadFeature
-            operators={data.dataset?.operators ?? []}
-            eligibleOperators={finalOperatorPool}
-            alterExclusivity={constraints.alterExclusivity}
-            metadataRegion={operatorPreferences.metadataRegion}
-            gameLocale={operatorPreferences.gameLocale}
-            onMessage={setMessage}
-            onDispatch={startGarrisonDispatch}
-          />
-        </div>
-      )}
+      <RetainedDispatchPage
+        active={activeTab === 'squads' && squadMode === 'garrison'}
+        suspendEffects={false}
+      >
+        <GarrisonSquadFeature
+          active={activeTab === 'squads' && squadMode === 'garrison'}
+          onManualEditChange={setGarrisonManualEditing}
+          manualEditResetRevision={garrisonManualEditRevision}
+          operators={data.dataset?.operators ?? []}
+          eligibleOperators={finalOperatorPool}
+          alterExclusivity={constraints.alterExclusivity}
+          metadataRegion={operatorPreferences.metadataRegion}
+          gameLocale={operatorPreferences.gameLocale}
+          onMessage={setMessage}
+          onDispatch={startGarrisonDispatch}
+        />
+      </RetainedDispatchPage>
 
-      {activeTab === 'squads' && squadMode === 'is-opening' && (
+      <RetainedDispatchPage active={activeTab === 'history'}>
+        <SquadHistoryFeature
+          active={activeTab === 'history'}
+          operators={data.dataset?.operators ?? []}
+        />
+      </RetainedDispatchPage>
+
+      <RetainedDispatchPage active={activeTab === 'squads' && squadMode === 'is-opening'}>
         <ISOpeningFeature
           key={operatorPreferences.metadataRegion}
+          historyContext={
+            data.dataset
+              ? createHistoryContext(
+                  data.dataset,
+                  operatorPreferences,
+                  __APP_VERSION__,
+                  data.dataInfo?.packageId,
+                )
+              : null
+          }
           operators={finalOperatorPool}
           metadataRegion={operatorPreferences.metadataRegion}
           alterExclusivity={constraints.alterExclusivity}
@@ -428,19 +479,56 @@ export default function App(): React.JSX.Element {
           onMessage={setMessage}
           onError={setError}
         />
-      )}
+      </RetainedDispatchPage>
 
-      {activeTab === 'squads' && squadMode === 'draft' && (
+      <RetainedDispatchPage
+        active={
+          activeTab === 'squads' &&
+          squadMode === 'draft' &&
+          garrisonDispatch?.request.mode !== 'draft'
+        }
+      >
         <DraftPanel
-          key={garrisonDispatch ? 'garrison' : 'draft'}
+          key={draftRevision}
+          onActiveDraftChange={setDraftActive}
           dataset={data.dataset}
-          operators={garrisonDispatch?.pool ?? finalOperatorPool}
-          allowedOperatorIds={dispatchAllowedIds}
-          garrisonDispatch={dispatchControls}
+          historyPreferences={operatorPreferences}
+          dataPackageId={data.dataInfo?.packageId}
+          operators={finalOperatorPool}
           targetSize={DEFAULT_DRAFT_TARGET_SIZE}
           ready={data.dataset !== null}
-          onActiveDraftChange={setDraftActive}
         />
+      </RetainedDispatchPage>
+
+      {garrisonDispatch && (
+        <div hidden={activeTab !== 'squads' || squadMode !== garrisonDispatch.request.mode}>
+          {garrisonDispatch.request.mode === 'standard' ? (
+            <StandardSquadFeature
+              userPresets={userPresets}
+              setUserPresets={setUserPresets}
+              dataset={data.dataset}
+              constraints={garrisonDispatch.constraints}
+              historyPreferences={operatorPreferences}
+              dataPackageId={data.dataInfo?.packageId}
+              finalOperatorPool={garrisonDispatch.pool}
+              resetRevision={data.updateRevision}
+              onConstraintsChange={updateDispatchConstraints}
+              garrisonDispatch={dispatchControls}
+              onMessage={setMessage}
+              onError={setError}
+            />
+          ) : (
+            <DraftPanel
+              onActiveDraftChange={setGarrisonDraftActive}
+              dataset={data.dataset}
+              operators={garrisonDispatch.pool}
+              allowedOperatorIds={dispatchAllowedIds}
+              garrisonDispatch={dispatchControls}
+              targetSize={DEFAULT_DRAFT_TARGET_SIZE}
+              ready={data.dataset !== null}
+            />
+          )}
+        </div>
       )}
 
       {activeTab === 'setup' && (
@@ -485,35 +573,28 @@ export default function App(): React.JSX.Element {
         />
       )}
 
-      {pendingNavigation && !garrisonDispatch && (
+      {pendingNavigation && (
         <DraftConfirmationDialog
           copy={{
-            title: 'Abandon this Draft?',
-            body: 'A Draft round is currently in progress. Leaving this page will abandon the Draft. Continue?',
-            confirmLabel: 'Abandon & Leave',
+            title: leavingGarrisonAttempt
+              ? 'Discard this Garrison squad attempt?'
+              : leavingManualGarrison
+                ? 'Discard Garrison squad edits?'
+                : 'Abandon this Draft?',
+            body: leavingGarrisonAttempt
+              ? `Leaving this page will discard the unconfirmed squad for “${garrisonDispatch?.request.stageName}”. The Garrison stage will stay unchanged. Continue?`
+              : leavingManualGarrison
+                ? 'Leaving this page will discard the unconfirmed manual squad edits. The working Garrison will stay unchanged. Continue?'
+                : 'A Draft round is currently in progress. Leaving this page will abandon the Draft. Continue?',
+            confirmLabel:
+              leavingActiveDraft && !leavingGarrisonAttempt ? 'Abandon & Leave' : 'Discard & Leave',
             suppressionLabel: '',
           }}
           allowSuppression={false}
           suppressSession={false}
           onSuppressSessionChange={() => {}}
           onCancel={() => setPendingNavigation(null)}
-          onConfirm={confirmDraftExit}
-        />
-      )}
-
-      {pendingNavigation && garrisonDispatch && (
-        <DraftConfirmationDialog
-          copy={{
-            title: 'Discard this Garrison squad attempt?',
-            body: `Leaving squad generation for “${garrisonDispatch.request.stageName}” will discard the unconfirmed squad. The Garrison stage will stay unchanged.`,
-            confirmLabel: 'Discard & Leave',
-            suppressionLabel: '',
-          }}
-          allowSuppression={false}
-          suppressSession={false}
-          onSuppressSessionChange={() => {}}
-          onCancel={() => setPendingNavigation(null)}
-          onConfirm={confirmDispatchNavigation}
+          onConfirm={confirmInterimExit}
         />
       )}
 

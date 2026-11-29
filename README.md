@@ -6,6 +6,12 @@ Build randomized Arknights squads, play pick-by-pick drafts, or plan separate sq
 
 ## Squad modes
 
+Switching Dispatch modes or opening Setup/Options keeps working state for the current app session, including Keep selections, Chain Mode progress, completed Drafts, IS Opening setup, and the selected History category. Inactive pages pause their UI effects, listeners, and workers until you return. Leaving an ongoing Draft prompts you to abandon it: Cancel keeps the run open, while Abandon & Leave discards it and opens the selected page. Use the page's Clear/Reset controls to start over. Changes to the eligible pool or configuration can still invalidate a squad or Draft.
+
+Leaving a manual Garrison squad edit or a Garrison-linked Standard/Draft attempt prompts you to discard it. Cancel keeps the edit open; Discard & Leave drops the unconfirmed changes and opens the selected page. Confirm the squad to apply it to the working Garrison, then use Save Garrison to keep it across restarts. Unconfirmed Garrison attempts are not recorded in History. Garrison navigation without an open manual edit does not require confirmation.
+
+Closing the application or reloading the browser ends these temporary sessions. Saved presets, saved Garrisons, and recorded History survive restart. Unfinished Garrison work is not stored in a recovery copy. In the Windows app, the close dialog can save working Garrison changes, but open squad edits must be confirmed or canceled first.
+
 ### Standard
 
 Generate a squad in one roll. Set the squad size, limit how many operators of each class or rarity can appear, and constrain individual slots. Use a built-in preset or save your own setup for repeat runs.
@@ -19,6 +25,8 @@ Use **Keep** to protect individual operators while rerolling other slots, or **K
 Build a squad one pick at a time. Start with **Simple Draft** for a pick of one from three offers or **Simple Weighted** for four offers with weighted rarity odds. Other built-in rulebooks can change the operator pool, offer distribution, point costs, capacity, and available actions such as rerolling or holding an offer. Review finished runs in Draft history.
 
 ![Draft session showing the current offers and picked operators](docs/screenshots/draft.gif)
+
+Open **Dispatch → History** for the latest 20 squads from each of Standard, Draft, and IS Opening, with operator thumbnails and a text/PNG share button on each card. Standard and IS Opening rerolls update their original run. Drafts are saved when finished or manually finalized, including partial squads; abandoned Drafts are not saved. History survives restart on the same browser or Windows installation. Each Dispatch mode has a toolbar Clear button: Draft discards its current session, Garrison clears stage assignments with Undo support, and IS Opening clears the opening. Saved history is retained.
 
 ### Garrison
 

@@ -592,7 +592,7 @@ describe('constraints', () => {
     for (let slotIndex = 0; slotIndex < 12; slotIndex += 1) {
       const constraints = applySquadConfiguration(
         DEFAULT_CONSTRAINTS,
-        BUILT_IN_SQUAD_PRESETS[1].configuration,
+        BUILT_IN_SQUAD_PRESETS.find((preset) => preset.id === 'builtin:operation-6-7')!.configuration,
       )
       const draft = { rarities: [], classes: [] }
       constraints.slots[slotIndex] = draft
@@ -605,7 +605,7 @@ describe('constraints', () => {
       }
       for (const rarity of operatorRarities) {
         expect(canSlotResolveTo(items, constraints, slotIndex, draft, { rarity })).toBe(
-          rarity === BUILT_IN_SQUAD_PRESETS[1].configuration.slots[slotIndex].rarities[0],
+          rarity === BUILT_IN_SQUAD_PRESETS.find((preset) => preset.id === 'builtin:operation-6-7')!.configuration.slots[slotIndex].rarities[0],
         )
       }
     }

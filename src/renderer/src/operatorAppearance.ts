@@ -202,6 +202,8 @@ function useAppearanceRevision(): number {
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     const changed = (): void => setRevision((current) => current + 1)
+    // Effects are reconnected when a retained page resumes. Refresh changes missed while hidden.
+    changed()
     window.addEventListener(OPERATOR_APPEARANCE_EVENT, changed)
     const unsubscribeAccount = subscribeImportedArknightsAccount(changed)
     return () => {
@@ -297,11 +299,13 @@ export function useOperatorAppearanceImage(operator: Operator, override?: Appear
 export function useOperatorAppearanceAvatar(
   operator: Operator,
   override?: AppearanceOverride,
+  enabled = true,
 ): { imageUrl: string | null; choice: OperatorAppearanceChoice } {
   const { choice, resolved } = useResolvedOperatorAppearance(operator, override)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!enabled) return
     let active = true
     setImageUrl(null)
 
@@ -346,7 +350,7 @@ export function useOperatorAppearanceAvatar(
     return () => {
       active = false
     }
-  }, [operator, resolved])
+  }, [operator, resolved, enabled])
 
   return { imageUrl, choice }
 }

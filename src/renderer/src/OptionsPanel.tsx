@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { OperatorPreferences } from '../../shared/operatorPool'
 import { gameLocales, type GameLocale, type ReleaseServer } from '../../shared/operator'
 import ArknightsAccountPanel from './ArknightsAccountPanel'
+import { useImportedArknightsAccount } from './arknightsAccountState'
 import ArtworkDownloadStatus from './ArtworkDownloadStatus'
 import type { OperatorDatasetController } from './useOperatorDataset'
 import type { AppTheme } from './rendererPersistence'
@@ -32,12 +33,16 @@ export default function OptionsPanel({
   onBulkAppearanceChange: (choice: 'e1' | 'e2' | 'random' | 'account') => void
 }): React.JSX.Element {
   const confirmDraftActions = useDraftActionConfirmationPreference()
-  const [bulkAppearanceChoice, setBulkAppearanceChoice] = useState<
+  const importedAccount = useImportedArknightsAccount()
+  const [selectedBulkAppearance, setBulkAppearanceChoice] = useState<
     'e1' | 'e2' | 'random' | 'account'
   >(preferences.defaultAppearance)
 
   const isBrowser = window.desktop.platform === 'browser'
   const accountSyncAvailable = !isBrowser || Boolean(import.meta.env.VITE_WEB_ACCOUNT_API_ORIGIN)
+  const hasAccount = Boolean(importedAccount)
+  const bulkAppearanceChoice =
+    selectedBulkAppearance === 'account' && !hasAccount ? 'e2' : selectedBulkAppearance
   const { dataset, busy, updateCheck, checkUpdates, installUpdate } = operatorData
   const updateAvailable = updateCheck?.updateAvailable
 
@@ -147,7 +152,7 @@ export default function OptionsPanel({
               <option value="e1">Elite 1 for all</option>
               <option value="e2">Elite 2 for all</option>
               <option value="random">Randomize all</option>
-              {accountSyncAvailable && <option value="account">Sync account outfits</option>}
+              {hasAccount && <option value="account">Sync account outfits</option>}
             </select>
           </label>
           <button

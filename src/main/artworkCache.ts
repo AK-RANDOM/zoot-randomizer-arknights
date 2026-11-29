@@ -20,6 +20,10 @@ type Job = { controller: AbortController; promise: Promise<Result>; subscribers:
 export class ArtworkCache {
   private readonly jobs = new Map<string, Job>()
   private readonly memory = new Map<string, string>()
+  private readonly localImages = new Map<string, Promise<string | null>>()
+  private readonly images = new Map<string, Promise<string | null>>()
+  private memoryBytes = 0
+  private revision = 0
   constructor(
     private readonly options: {
       root: string
@@ -30,6 +34,34 @@ export class ArtworkCache {
   ) {}
   clearMemory(): void {
     this.memory.clear()
+    this.memoryBytes = 0
+    this.revision++
+    this.localImages.clear()
+    this.images.clear()
+  }
+
+  private memoryImage(key: string): string | undefined {
+    const existing = this.memory.get(key)
+    if (existing) {
+      this.memory.delete(key)
+      this.memory.set(key, existing)
+    }
+    return existing
+  }
+
+  private rememberImage(key: string, bytes: Uint8Array, revision: number): string {
+    const url = `data:image/png;base64,${Buffer.from(bytes).toString('base64')}`
+    if (revision !== this.revision) return url
+    this.memoryBytes -= (this.memory.get(key)?.length ?? 0) * 2
+    this.memory.delete(key)
+    this.memory.set(key, url)
+    this.memoryBytes += url.length * 2
+    while (this.memory.size > 32 || this.memoryBytes > 32 * 1024 * 1024) {
+      const first = this.memory.keys().next().value!
+      this.memoryBytes -= this.memory.get(first)!.length * 2
+      this.memory.delete(first)
+    }
+    return url
   }
 
   private async read(path: string): Promise<Uint8Array | null> {
@@ -73,8 +105,18 @@ export class ArtworkCache {
     return null
   }
   async cachedImage(asset: ArtworkAsset): Promise<string | null> {
-    const bytes = await this.local(asset)
-    return bytes ? `data:image/png;base64,${Buffer.from(bytes).toString('base64')}` : null
+    const existing = this.memoryImage(asset.key)
+    if (existing) return existing
+    const pending = this.localImages.get(asset.key)
+    if (pending) return pending
+    const revision = this.revision
+    const request = this.local(asset)
+      .then((bytes) => (bytes ? this.rememberImage(asset.key, bytes, revision) : null))
+      .finally(() => {
+        if (this.localImages.get(asset.key) === request) this.localImages.delete(asset.key)
+      })
+    this.localImages.set(asset.key, request)
+    return request
   }
   private async obtain(asset: ArtworkAsset, signal: AbortSignal): Promise<Result> {
     const cached = await this.local(asset)
@@ -162,24 +204,22 @@ export class ArtworkCache {
     })
   }
   async image(asset: ArtworkAsset): Promise<string | null> {
-    const existing = this.memory.get(asset.key)
-    if (existing) {
-      this.memory.delete(asset.key)
-      this.memory.set(asset.key, existing)
-      return existing
-    }
-    const result = await this.acquire(asset)
-    if (result.status !== 'cached' && result.status !== 'downloaded') return null
-    const url = `data:image/png;base64,${Buffer.from(result.bytes).toString('base64')}`
-    this.memory.set(asset.key, url)
-    // Bound duplicated base64 strings; disk remains the durable cache.
-    let memoryBytes = [...this.memory.values()].reduce((sum, value) => sum + value.length * 2, 0)
-    while (this.memory.size > 32 || memoryBytes > 32 * 1024 * 1024) {
-      const first = this.memory.keys().next().value!
-      memoryBytes -= this.memory.get(first)!.length * 2
-      this.memory.delete(first)
-    }
-    return url
+    const existing = this.memoryImage(asset.key)
+    if (existing) return existing
+    const pending = this.images.get(asset.key)
+    if (pending) return pending
+    const revision = this.revision
+    const request = this.acquire(asset)
+      .then((result) =>
+        result.status === 'cached' || result.status === 'downloaded'
+          ? this.rememberImage(asset.key, result.bytes, revision)
+          : null,
+      )
+      .finally(() => {
+        if (this.images.get(asset.key) === request) this.images.delete(asset.key)
+      })
+    this.images.set(asset.key, request)
+    return request
   }
   async download(
     assets: readonly ArtworkAsset[],
@@ -196,10 +236,13 @@ export class ArtworkCache {
     }
     const warnings: string[] = []
     options.onProgress?.({ ...counts })
-    for (let index = 0; index < unique.length; index += 6) {
-      options.signal.throwIfAborted()
-      await Promise.all(
-        unique.slice(index, index + 6).map(async (asset) => {
+    let next = 0
+    let stopped = false
+    const workers = Array.from({ length: Math.min(6, unique.length) }, async () => {
+      try {
+        while (!stopped && next < unique.length) {
+          options.signal.throwIfAborted()
+          const asset = unique[next++]
           const result = await this.acquire(asset, options.signal)
           options.signal.throwIfAborted()
           counts[result.status]++
@@ -207,9 +250,16 @@ export class ArtworkCache {
           if (result.status === 'failed' || result.status === 'unavailable')
             warnings.push(`${asset.kind}/${asset.filename}: ${result.message}`)
           options.onProgress?.({ ...counts })
-        }),
-      )
-    }
+        }
+      } catch (error) {
+        stopped = true
+        throw error
+      }
+    })
+    // Settle every subscriber before allowing a cancelled download to be resumed.
+    const results = await Promise.allSettled(workers)
+    const failed = results.find((result) => result.status === 'rejected')
+    if (failed?.status === 'rejected') throw failed.reason
     return { ...counts, warnings }
   }
 }

@@ -42,7 +42,9 @@ describe('Garrison Squad M3', () => {
     const feature = read('./GarrisonSquadFeature.tsx')
 
     expect(feature).toContain('<CompactOperatorAvatar')
-    expect(read('./CompactOperatorAvatar.tsx')).toContain('useOperatorAppearanceAvatar(operator)')
+    expect(read('./CompactOperatorAvatar.tsx')).toContain(
+      'useOperatorAppearanceAvatar(operator, undefined, ready)',
+    )
     expect(feature).not.toContain('.getOperatorImage(operator.id)')
   })
 })

@@ -1,57 +1,53 @@
 import { useEffect, useState } from 'react'
-import type { ImportedArknightsAccount } from '../../shared/arknightsAccount'
+import {
+  ARKNIGHTS_ACCOUNT_STORAGE_KEY,
+  type ImportedArknightsAccount,
+} from '../../shared/arknightsAccount'
 
 let cachedSnapshot: ImportedArknightsAccount | null | undefined
 let loadingSnapshot: Promise<ImportedArknightsAccount | null> | null = null
-let pollTimer: number | null = null
+let revision = 0
+let stopStorageListener: (() => void) | undefined
 const listeners = new Set<() => void>()
 
-function snapshotIdentity(snapshot: ImportedArknightsAccount | null | undefined): string {
-  if (snapshot === undefined) return 'loading'
-  if (snapshot === null) return 'none'
-  const equipped = snapshot.operators
-    .flatMap((operator) => [
-      `${operator.operatorId}=${operator.equippedSkinId ?? ''}`,
-      ...(operator.forms ?? []).map((form) => `${form.formId}=${form.equippedSkinId ?? ''}`),
-    ])
-    .sort()
-    .join('|')
-  return `${snapshot.server}:${snapshot.uid ?? ''}:${snapshot.fetchedAt}:${snapshot.operators.length}:${snapshot.ownedSkinIds.length}:${equipped}`
-}
-
 function publishSnapshot(snapshot: ImportedArknightsAccount | null): void {
-  if (snapshotIdentity(snapshot) === snapshotIdentity(cachedSnapshot)) return
+  if (snapshot === cachedSnapshot) return
   cachedSnapshot = snapshot
   for (const listener of listeners) listener()
 }
 
 async function loadSnapshot(): Promise<ImportedArknightsAccount | null> {
   if (!loadingSnapshot) {
-    loadingSnapshot = window.desktop
+    const startedRevision = revision
+    const request = window.desktop
       .getImportedArknightsAccount()
       .then((snapshot) => {
-        publishSnapshot(snapshot)
-        return snapshot
+        if (startedRevision === revision) publishSnapshot(snapshot)
+        return cachedSnapshot ?? null
       })
       .finally(() => {
-        loadingSnapshot = null
+        if (loadingSnapshot === request) loadingSnapshot = null
       })
+    loadingSnapshot = request
   }
   return loadingSnapshot
 }
 
-function ensurePolling(): void {
-  if (pollTimer !== null || typeof window === 'undefined') return
-  void loadSnapshot().catch(() => undefined)
-  pollTimer = window.setInterval(() => {
-    void loadSnapshot().catch(() => undefined)
-  }, 1500)
+export function loadImportedArknightsAccount(): Promise<ImportedArknightsAccount | null> {
+  return cachedSnapshot === undefined ? loadSnapshot() : Promise.resolve(cachedSnapshot)
 }
 
-function stopPollingIfIdle(): void {
-  if (listeners.size !== 0 || pollTimer === null) return
-  window.clearInterval(pollTimer)
-  pollTimer = null
+function observeBrowserAccount(): void {
+  if (stopStorageListener || window.desktop.platform !== 'browser') return
+  const changed = (event: StorageEvent): void => {
+    if (
+      (event.storageArea === window.localStorage || event.storageArea === null) &&
+      (event.key === ARKNIGHTS_ACCOUNT_STORAGE_KEY || event.key === null)
+    )
+      notifyImportedArknightsAccountChanged()
+  }
+  window.addEventListener('storage', changed)
+  stopStorageListener = () => window.removeEventListener('storage', changed)
 }
 
 export function getCachedImportedArknightsAccount(): ImportedArknightsAccount | null | undefined {
@@ -60,16 +56,31 @@ export function getCachedImportedArknightsAccount(): ImportedArknightsAccount | 
 
 export function subscribeImportedArknightsAccount(listener: () => void): () => void {
   listeners.add(listener)
-  ensurePolling()
+  observeBrowserAccount()
+  if (
+    listeners.size === 1 &&
+    window.desktop.platform === 'browser' &&
+    cachedSnapshot !== undefined
+  ) {
+    // Another tab may have changed storage while this page had no subscribers.
+    notifyImportedArknightsAccountChanged()
+  }
+  void loadImportedArknightsAccount().catch(() => undefined)
   return () => {
     listeners.delete(listener)
-    stopPollingIfIdle()
+    if (!listeners.size) {
+      stopStorageListener?.()
+      stopStorageListener = undefined
+    }
   }
 }
 
 export function notifyImportedArknightsAccountChanged(
   snapshot?: ImportedArknightsAccount | null,
 ): void {
+  // A manual sync/clear or cross-tab change supersedes any older startup read.
+  revision++
+  loadingSnapshot = null
   if (snapshot === undefined) {
     void loadSnapshot().catch(() => undefined)
     return

@@ -19,6 +19,12 @@ import {
 } from '../../shared/operatorPool'
 import type { PromotionArt } from '../../shared/portraits'
 import { operatorGenders, type OperatorGender } from '../../shared/operator'
+import {
+  normalizeSquadHistory,
+  upsertNormalizedSquadHistory,
+  type SquadHistory,
+  type SquadHistoryEntry,
+} from '../../shared/squadHistory'
 
 export const RENDERER_PERSISTENCE_KEY = 'arknights-randomizer:renderer-state:v1'
 export const RENDERER_PERSISTENCE_VERSION = 1 as const
@@ -49,6 +55,7 @@ export interface RendererPersistenceState {
   theme: AppTheme
   operatorPreferences: OperatorPreferences
   squadPresets: StoredSquadPreset[]
+  squadHistory: SquadHistory
   garrisons: Garrison[]
   dismissedWarnings: string[]
   selectedDraftRulebookId: string
@@ -107,11 +114,13 @@ function normalizeSquadPresets(value: unknown): StoredSquadPreset[] {
   for (const candidate of value) {
     if (!isStoredPreset(candidate) || seen.has(candidate.id)) continue
     seen.add(candidate.id)
-    result.push({
-      ...candidate,
-      builtIn: false,
-      configuration: cloneSquadConfiguration(candidate.configuration),
-    })
+    result.push(
+      cloneJson({
+        ...candidate,
+        builtIn: false,
+        configuration: cloneSquadConfiguration(candidate.configuration),
+      }),
+    )
   }
   return result
 }
@@ -259,6 +268,7 @@ export function createDefaultRendererPersistenceState(): RendererPersistenceStat
     theme: 'rhodes',
     operatorPreferences: createDefaultOperatorPreferences(),
     squadPresets: [],
+    squadHistory: normalizeSquadHistory(null),
     garrisons: [],
     dismissedWarnings: [],
     selectedDraftRulebookId: STANDARD_DRAFT_RULEBOOK_ID,
@@ -283,6 +293,7 @@ export function normalizeRendererPersistence(value: unknown): RendererPersistenc
       candidate.theme === 'zoot' || candidate.theme === 'stronghold' ? candidate.theme : 'rhodes',
     operatorPreferences: normalizeOperatorPreferences(candidate.operatorPreferences),
     squadPresets: normalizeSquadPresets(candidate.squadPresets),
+    squadHistory: normalizeSquadHistory(candidate.squadHistory),
     garrisons: normalizeGarrisons(candidate.garrisons),
     dismissedWarnings: stringList(candidate.dismissedWarnings),
     selectedDraftRulebookId:
@@ -365,24 +376,115 @@ export function migrateLegacyRendererPersistence(storage: StorageLike): Renderer
   }
 }
 
-export function loadRendererPersistence(
+const rendererPersistenceCache = new WeakMap<
+  StorageLike,
+  { serialized: string | null; state: RendererPersistenceState }
+>()
+const observedBrowserStorages = new WeakSet<StorageLike>()
+// Only cache-owned, normalized objects enter this cache. Public reads return copies.
+const serializedValues = new WeakMap<object, string>()
+
+function serializeValue(value: unknown): string {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value)
+  const cached = serializedValues.get(value)
+  if (cached !== undefined) return cached
+  const serialized = JSON.stringify(value)
+  serializedValues.set(value, serialized)
+  return serialized
+}
+
+function serializeSection(key: keyof RendererPersistenceState, value: unknown): string {
+  if (key !== 'squadHistory') return serializeValue(value)
+  const history = value as SquadHistory
+  // Cache entry fragments, not another complete copy of the large History payload.
+  return `{"version":${history.version},"entries":[${history.entries.map(serializeValue).join(',')}]}`
+}
+
+function sameSection(
+  key: keyof RendererPersistenceState,
+  value: unknown,
+  previous: unknown,
+): boolean {
+  if (value === previous) return true
+  if (key !== 'squadHistory') return serializeValue(value) === serializeValue(previous)
+  const next = value as SquadHistory
+  const current = previous as SquadHistory
+  return (
+    next.version === current.version &&
+    next.entries.length === current.entries.length &&
+    next.entries.every(
+      (entry, index) =>
+        entry === current.entries[index] ||
+        serializeValue(entry) === serializeValue(current.entries[index]),
+    )
+  )
+}
+
+function serializeState(state: RendererPersistenceState): string {
+  return `{${(Object.keys(state) as (keyof RendererPersistenceState)[])
+    .map((key) => `${JSON.stringify(key)}:${serializeSection(key, state[key])}`)
+    .join(',')}}`
+}
+
+function observeBrowserStorage(storage: StorageLike): boolean {
+  if (
+    typeof window === 'undefined' ||
+    typeof window.addEventListener !== 'function' ||
+    storage !== window.localStorage
+  )
+    return false
+  if (!observedBrowserStorages.has(storage)) {
+    observedBrowserStorages.add(storage)
+    window.addEventListener('storage', (event) => {
+      if (
+        (event.storageArea === storage || event.storageArea === null) &&
+        (event.key === RENDERER_PERSISTENCE_KEY || event.key === null)
+      )
+        rendererPersistenceCache.delete(storage)
+    })
+  }
+  return true
+}
+
+/** Treat loaded snapshots as immutable; writes and external storage changes refresh the cache. */
+function readRendererPersistence(
   storage: StorageLike = window.localStorage,
 ): RendererPersistenceState {
   try {
-    const raw = parseJson(storage.getItem(RENDERER_PERSISTENCE_KEY))
+    // App writes refresh the cache synchronously; other tabs invalidate it by event.
+    // Injected storage adapters retain read-through behavior for external mutations.
+    const browserStorage = observeBrowserStorage(storage)
+    const cached = rendererPersistenceCache.get(storage)
+    if (browserStorage && cached) return cached.state
+    const serialized = storage.getItem(RENDERER_PERSISTENCE_KEY)
+    if (cached && cached.serialized === serialized) return cached.state
+    const raw = parseJson(serialized)
     if (
       raw &&
       typeof raw === 'object' &&
       (raw as { version?: unknown }).version === RENDERER_PERSISTENCE_VERSION
     ) {
-      return normalizeRendererPersistence(raw)
+      const state = normalizeRendererPersistence(raw)
+      rendererPersistenceCache.set(storage, { serialized, state })
+      return state
     }
     const migrated = migrateLegacyRendererPersistence(storage)
-    storage.setItem(RENDERER_PERSISTENCE_KEY, JSON.stringify(migrated))
+    const migratedJson = JSON.stringify(migrated)
+    storage.setItem(RENDERER_PERSISTENCE_KEY, migratedJson)
+    rendererPersistenceCache.set(storage, { serialized: migratedJson, state: migrated })
     return migrated
   } catch {
     return createDefaultRendererPersistenceState()
   }
+}
+
+// Public snapshots stay independently editable; card reads only clone the small preference slice.
+export function loadRendererPersistence(storage?: StorageLike): RendererPersistenceState {
+  return cloneJson(readRendererPersistence(storage))
+}
+
+export function loadRendererOperatorPreferences(storage?: StorageLike): OperatorPreferences {
+  return cloneJson(readRendererPersistence(storage).operatorPreferences)
 }
 
 export function saveRendererPersistence(
@@ -390,7 +492,27 @@ export function saveRendererPersistence(
   storage: StorageLike = window.localStorage,
 ): void {
   try {
-    storage.setItem(RENDERER_PERSISTENCE_KEY, JSON.stringify(normalizeRendererPersistence(state)))
+    persistNormalizedState(normalizeRendererPersistence(state), storage)
+  } catch {
+    // Preserve the existing best-effort save contract for unavailable/invalid storage.
+  }
+}
+
+function persistNormalizedState(
+  state: RendererPersistenceState,
+  storage: StorageLike,
+  previousSerialized?: string | null,
+): void {
+  try {
+    const serialized = serializeState(state)
+    const previous =
+      previousSerialized === undefined
+        ? storage.getItem(RENDERER_PERSISTENCE_KEY)
+        : previousSerialized
+    if (previous !== serialized) {
+      storage.setItem(RENDERER_PERSISTENCE_KEY, serialized)
+    }
+    rendererPersistenceCache.set(storage, { serialized, state })
   } catch {
     // Renderer state remains usable for the current session when storage is unavailable.
   }
@@ -401,114 +523,174 @@ export function updateRendererPersistence(
   storage: StorageLike = window.localStorage,
 ): RendererPersistenceState {
   const next = normalizeRendererPersistence(mutate(loadRendererPersistence(storage)))
-  saveRendererPersistence(next, storage)
-  return next
+  persistNormalizedState(next, storage ?? window.localStorage)
+  // Callers may edit returned snapshots without mutating the shared read cache.
+  return cloneJson(next)
+}
+
+/** Internal patches contain normalized, detached values and never expose the read cache. */
+function updateNormalizedSections(
+  patch: (current: Readonly<RendererPersistenceState>) => Partial<RendererPersistenceState>,
+  storage: StorageLike = window.localStorage,
+): void {
+  try {
+    const stored = storage.getItem(RENDERER_PERSISTENCE_KEY)
+    // Rebase on another tab's latest save, even if its storage event is still queued.
+    if (rendererPersistenceCache.get(storage)?.serialized !== stored) {
+      rendererPersistenceCache.delete(storage)
+    }
+    const current = readRendererPersistence(storage)
+    const changes = patch(current)
+    const next = { ...current }
+    let changed = false
+    for (const key of Object.keys(changes) as (keyof RendererPersistenceState)[]) {
+      const value = changes[key]
+      if (sameSection(key, value, current[key])) continue
+      Object.assign(next, { [key]: value })
+      changed = true
+    }
+    if (changed) persistNormalizedState(next, storage, stored)
+  } catch {
+    // Keep the existing best-effort save behavior if storage is unavailable.
+  }
+}
+
+export function loadAppTheme(): AppTheme {
+  return readRendererPersistence().theme
+}
+
+export function saveAppTheme(theme: AppTheme, storage?: StorageLike): void {
+  updateNormalizedSections(
+    () => ({ theme: theme === 'zoot' || theme === 'stronghold' ? theme : 'rhodes' }),
+    storage,
+  )
+}
+
+export function saveRendererOperatorPreferences(preferences: OperatorPreferences): void {
+  updateNormalizedSections(() => ({
+    operatorPreferences: normalizeOperatorPreferences(preferences),
+  }))
 }
 
 export function loadUserSquadPresets(): StoredSquadPreset[] {
-  return loadRendererPersistence().squadPresets
+  return cloneJson(readRendererPersistence().squadPresets)
+}
+
+export function loadSquadHistory(storage?: StorageLike): SquadHistory {
+  return cloneJson(readRendererPersistence(storage).squadHistory)
+}
+
+export function saveSquadHistoryEntry(entry: SquadHistoryEntry, storage?: StorageLike): void {
+  updateNormalizedSections(
+    (state) => ({
+      squadHistory: upsertNormalizedSquadHistory(state.squadHistory, entry),
+    }),
+    storage,
+  )
 }
 
 export function saveUserSquadPresets(presets: readonly StoredSquadPreset[]): void {
-  updateRendererPersistence((state) => ({ ...state, squadPresets: normalizeSquadPresets(presets) }))
+  updateNormalizedSections(() => ({ squadPresets: normalizeSquadPresets(presets) }))
 }
 
 export function loadSavedGarrisons(): Garrison[] {
-  return loadRendererPersistence().garrisons.map(cloneGarrison)
+  return readRendererPersistence().garrisons.map(cloneGarrison)
 }
 
 export function saveSavedGarrisons(garrisons: readonly Garrison[]): void {
-  updateRendererPersistence((state) => ({ ...state, garrisons: normalizeGarrisons(garrisons) }))
+  updateNormalizedSections(() => ({ garrisons: normalizeGarrisons(garrisons) }))
 }
 
 export function warningIsDismissed(key: string): boolean {
-  return loadRendererPersistence().dismissedWarnings.includes(key)
+  return readRendererPersistence().dismissedWarnings.includes(key)
 }
 
 export function dismissWarning(key: string): void {
-  updateRendererPersistence((state) => ({
-    ...state,
+  updateNormalizedSections((state) => ({
     dismissedWarnings: stringList([...state.dismissedWarnings, key]),
   }))
 }
 
 export function loadSelectedDraftRulebookId(): string {
-  return loadRendererPersistence().selectedDraftRulebookId
+  return readRendererPersistence().selectedDraftRulebookId
 }
 
 export function saveSelectedDraftRulebookId(selectedDraftRulebookId: string): void {
-  updateRendererPersistence((state) => ({ ...state, selectedDraftRulebookId }))
+  updateNormalizedSections(() => ({
+    selectedDraftRulebookId:
+      typeof selectedDraftRulebookId === 'string' && selectedDraftRulebookId.length > 0
+        ? selectedDraftRulebookId
+        : STANDARD_DRAFT_RULEBOOK_ID,
+  }))
 }
 
 export function loadRaceExclusions(): string[] {
-  return loadRendererPersistence().raceExcludedIds
+  return [...readRendererPersistence().raceExcludedIds]
 }
 
 export function loadGenderExclusions(): OperatorGender[] {
-  return loadRendererPersistence().genderExcludedIds
+  return [...readRendererPersistence().genderExcludedIds]
 }
 
 export function saveGenderExclusions(genderExcludedIds: readonly OperatorGender[]): void {
-  updateRendererPersistence((state) => ({
-    ...state,
+  updateNormalizedSections(() => ({
     genderExcludedIds: operatorGenders.filter((id) => genderExcludedIds.includes(id)),
   }))
 }
 
 export function saveRaceExclusions(raceExcludedIds: readonly string[]): void {
-  updateRendererPersistence((state) => ({ ...state, raceExcludedIds: stringList(raceExcludedIds) }))
+  updateNormalizedSections(() => ({ raceExcludedIds: stringList(raceExcludedIds) }))
 }
 
 export function loadOperatorArtwork(): PromotionArt {
-  return loadRendererPersistence().operatorArtwork
+  return readRendererPersistence().operatorArtwork
 }
 
 export function saveOperatorArtwork(operatorArtwork: PromotionArt): void {
-  updateRendererPersistence((state) => ({ ...state, operatorArtwork }))
+  updateNormalizedSections(() => ({ operatorArtwork: operatorArtwork === 'e1' ? 'e1' : 'e2' }))
 }
 
 export function loadDraftActionConfirmations(): boolean {
-  return loadRendererPersistence().confirmDraftActions
+  return readRendererPersistence().confirmDraftActions
 }
 
 export function saveDraftActionConfirmations(confirmDraftActions: boolean): void {
-  updateRendererPersistence((state) => ({
-    ...state,
-    confirmDraftActions,
+  updateNormalizedSections(() => ({
+    confirmDraftActions: confirmDraftActions !== false,
     draftConfirmationMode: confirmDraftActions ? 'action' : 'never',
   }))
 }
 
 export function loadRulebookLibraryEntries(): RulebookLibraryEntry[] {
-  return loadRendererPersistence().rulebookLibrary.map((entry) => cloneJson(entry))
+  return readRendererPersistence().rulebookLibrary.map((entry) => cloneJson(entry))
 }
 
 export function saveRulebookLibraryEntries(entries: readonly RulebookLibraryEntry[]): void {
-  updateRendererPersistence((state) => ({
-    ...state,
+  updateNormalizedSections(() => ({
     rulebookLibrary: normalizeRulebookEntries(entries),
   }))
 }
 
 export function loadDraftPricingProfiles(): DraftPricingProfile[] {
-  return loadRendererPersistence().pricingProfiles.map((profile) => cloneJson(profile))
+  return readRendererPersistence().pricingProfiles.map((profile) => cloneJson(profile))
 }
 
 export function saveDraftPricingProfiles(profiles: readonly DraftPricingProfile[]): void {
-  updateRendererPersistence((state) => ({
-    ...state,
+  updateNormalizedSections(() => ({
     pricingProfiles: normalizePricingProfiles(profiles),
   }))
 }
 
 export function loadDraftConfirmationMode(): DraftConfirmationMode {
-  return loadRendererPersistence().draftConfirmationMode
+  return readRendererPersistence().draftConfirmationMode
 }
 
 export function saveDraftConfirmationMode(draftConfirmationMode: DraftConfirmationMode): void {
-  updateRendererPersistence((state) => ({
-    ...state,
-    draftConfirmationMode,
+  updateNormalizedSections(() => ({
+    draftConfirmationMode: normalizeDraftConfirmationMode(
+      draftConfirmationMode,
+      draftConfirmationMode !== 'never',
+    ),
     confirmDraftActions: draftConfirmationMode !== 'never',
   }))
 }

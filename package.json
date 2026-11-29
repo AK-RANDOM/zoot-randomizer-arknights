@@ -1,6 +1,6 @@
 {
   "name": "arknights-randomizer",
-  "version": "1.4.2",
+  "version": "1.5.0",
   "private": true,
   "description": "Offline-first Arknights squad randomizer for Windows.",
   "main": "./out/main/index.js",

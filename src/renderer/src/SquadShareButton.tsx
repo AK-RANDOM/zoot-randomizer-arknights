@@ -89,7 +89,8 @@ function ShareImage({ result }: { result: SquadShareResult }): React.JSX.Element
           url = URL.createObjectURL(png)
           setPreview({ png, url })
         })
-        .catch(() => {
+        .catch((error: unknown) => {
+          console.warn('Squad PNG export failed.', error)
           if (!cancelled) setFailed(true)
         })
     }

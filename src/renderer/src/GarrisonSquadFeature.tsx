@@ -1,6 +1,16 @@
+import ClearSquadButton from './ClearSquadButton'
 import DispatchSetupPanel from './DispatchSetupPanel'
 import { useAppDialogs } from './AppDialogs'
-import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import {
+  Activity,
+  memo,
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { DragEvent, KeyboardEvent } from 'react'
 import type { GameLocale, Operator, ReleaseServer } from '../../shared/operator'
 import {
@@ -106,31 +116,6 @@ type ConflictPurpose = 'stage-confirm' | 'disable-cross-stage-duplicates'
 
 const GARRISON_RECOVERY_KEY = 'arknights-randomizer:garrison-working-copy:v1'
 
-interface GarrisonRecovery {
-  working: Garrison
-  baseline: Garrison
-  selectedGarrisonId: string | null
-  stageEditor: StageEditorState | null
-  conflictDraft: Garrison | null
-  conflictPurpose: ConflictPurpose | null
-}
-
-function loadGarrisonRecovery(): GarrisonRecovery | null {
-  try {
-    const saved = localStorage.getItem(GARRISON_RECOVERY_KEY)
-    if (!saved) return null
-    const recovery = JSON.parse(saved) as GarrisonRecovery
-    return {
-      ...recovery,
-      working: cloneGarrison(recovery.working),
-      baseline: cloneGarrison(recovery.baseline),
-      conflictDraft: recovery.conflictDraft && cloneGarrison(recovery.conflictDraft),
-    }
-  } catch {
-    return null
-  }
-}
-
 function nextStageName(stages: readonly { name: string }[]): string {
   const used = new Set(stages.map((stage) => stage.name.trim().toLowerCase()))
   let index = stages.length + 1
@@ -142,7 +127,8 @@ function stageEquals(left: GarrisonStage, right: GarrisonStage): boolean {
   return JSON.stringify(cloneGarrisonStage(left)) === JSON.stringify(cloneGarrisonStage(right))
 }
 
-export default function GarrisonSquadFeature({
+export default memo(function GarrisonSquadFeature({
+  active = true,
   operators,
   eligibleOperators,
   alterExclusivity,
@@ -150,7 +136,10 @@ export default function GarrisonSquadFeature({
   gameLocale,
   onMessage,
   onDispatch,
+  onManualEditChange,
+  manualEditResetRevision = 0,
 }: {
+  active?: boolean
   operators: readonly Operator[]
   eligibleOperators: readonly Operator[]
   alterExclusivity: boolean
@@ -158,22 +147,17 @@ export default function GarrisonSquadFeature({
   gameLocale: GameLocale
   onMessage: (message: string) => void
   onDispatch: (request: GarrisonDispatchRequest) => void
+  onManualEditChange?: (editing: boolean) => void
+  manualEditResetRevision?: number
 }): React.JSX.Element {
   const { confirmAction, showNotice, chooseSaveBeforeClose } = useAppDialogs()
   const [library, setLibrary] = useState<Garrison[]>(() => loadSavedGarrisons())
-  const [recovery] = useState(() => (import.meta.env.PROD ? loadGarrisonRecovery() : null))
-  const [working, setWorking] = useState<Garrison>(() => recovery?.working ?? createGarrison())
-  const [baseline, setBaseline] = useState<Garrison>(
-    () => recovery?.baseline ?? cloneGarrison(working),
-  )
-  const [selectedGarrisonId, setSelectedGarrisonId] = useState<string | null>(
-    recovery?.selectedGarrisonId ?? null,
-  )
+  const [working, setWorking] = useState<Garrison>(createGarrison)
+  const [baseline, setBaseline] = useState<Garrison>(() => cloneGarrison(working))
+  const [selectedGarrisonId, setSelectedGarrisonId] = useState<string | null>(null)
   const [undoWorking, setUndoWorking] = useState<Garrison | null>(null)
   const [redoWorking, setRedoWorking] = useState<Garrison | null>(null)
-  const [stageEditor, setStageEditor] = useState<StageEditorState | null>(
-    recovery?.stageEditor ?? null,
-  )
+  const [stageEditor, setStageEditor] = useState<StageEditorState | null>(null)
   const [squadMethod, setSquadMethod] = useState<StageEditorState | null>(null)
   const [events, setEvents] = useState<GarrisonEvent[]>([])
   const [eventsLoading, setEventsLoading] = useState(true)
@@ -185,12 +169,8 @@ export default function GarrisonSquadFeature({
     stageId: string
     placement: 'before' | 'after'
   } | null>(null)
-  const [conflictDraft, setConflictDraft] = useState<Garrison | null>(
-    recovery?.conflictDraft ?? null,
-  )
-  const [conflictPurpose, setConflictPurpose] = useState<ConflictPurpose | null>(
-    recovery?.conflictPurpose ?? null,
-  )
+  const [conflictDraft, setConflictDraft] = useState<Garrison | null>(null)
+  const [conflictPurpose, setConflictPurpose] = useState<ConflictPurpose | null>(null)
   const [nameDialog, setNameDialog] = useState<{
     mode: NameDialogMode
     initialValue: string
@@ -227,63 +207,66 @@ export default function GarrisonSquadFeature({
     : (availableStageTypes[0] ?? 'standard')
   const selectedEventStages = selectedEvent?.stages[selectedStageType] ?? []
 
+  const loadedEventCatalog = useRef<{ key: string; operators: readonly Operator[] } | null>(null)
   useEffect(() => {
-    let active = true
+    const catalogKey = JSON.stringify([metadataRegion, gameLocale])
+    if (
+      !active ||
+      (loadedEventCatalog.current?.key === catalogKey &&
+        loadedEventCatalog.current.operators === operators)
+    )
+      return
+    let current = true
     setEventsLoading(true)
     setEventsError(null)
     setEvents([])
     setEventId('')
     window.desktop.getGarrisonEvents(metadataRegion, gameLocale).then(
       (catalog) => {
-        if (!active) return
+        if (!current) return
+        loadedEventCatalog.current = { key: catalogKey, operators }
         setEvents(catalog)
         setEventsError(null)
         setEventsLoading(false)
       },
       (error: unknown) => {
-        if (!active) return
+        if (!current) return
         setEventsError(error instanceof Error ? error.message : 'Event catalog unavailable.')
         setEventsLoading(false)
       },
     )
     return () => {
-      active = false
+      current = false
     }
-  }, [metadataRegion, gameLocale, operators])
+  }, [metadataRegion, gameLocale, operators, active])
 
   useLayoutEffect(() => {
     saveSavedGarrisons(library)
   }, [library])
 
-  useLayoutEffect(() => {
-    if (import.meta.env.DEV) return
+  // Remove recovery copies created by older builds; unfinished work stays in memory.
+  useEffect(() => {
     try {
-      if (hasUnsavedChanges) {
-        const copy: GarrisonRecovery = {
-          working,
-          baseline,
-          selectedGarrisonId,
-          stageEditor,
-          conflictDraft,
-          conflictPurpose,
-        }
-        localStorage.setItem(GARRISON_RECOVERY_KEY, JSON.stringify(copy))
-      } else {
-        localStorage.removeItem(GARRISON_RECOVERY_KEY)
-      }
+      localStorage.removeItem(GARRISON_RECOVERY_KEY)
     } catch {
-      onMessage('Could not store the Garrison working copy on this device.')
+      // Storage restrictions do not affect the current working session.
     }
-  }, [
-    hasUnsavedChanges,
-    working,
-    baseline,
-    selectedGarrisonId,
-    stageEditor,
-    conflictDraft,
-    conflictPurpose,
-    onMessage,
-  ])
+  }, [])
+
+  const manualEditing = stageEditor !== null
+  useEffect(() => {
+    onManualEditChange?.(manualEditing)
+    return () => onManualEditChange?.(false)
+  }, [manualEditing, onManualEditChange])
+
+  const lastManualEditReset = useRef(manualEditResetRevision)
+  useEffect(() => {
+    if (lastManualEditReset.current === manualEditResetRevision) return
+    lastManualEditReset.current = manualEditResetRevision
+    setStageEditor(null)
+    setConflictDraft(null)
+    setConflictPurpose(null)
+  }, [manualEditResetRevision])
 
   // Electron waits for an in-app decision before closing or requesting a save.
   useEffect(
@@ -310,11 +293,10 @@ export default function GarrisonSquadFeature({
   )
 
   useEffect(() => {
-    if (import.meta.env.DEV) window.desktop.setGarrisonCloseDirty(hasUnsavedChanges)
+    window.desktop.setGarrisonCloseDirty(hasUnsavedChanges)
   }, [hasUnsavedChanges])
 
   useEffect(() => {
-    if (import.meta.env.PROD) return
     return () => window.desktop.setGarrisonCloseDirty(false)
   }, [])
 
@@ -398,27 +380,16 @@ export default function GarrisonSquadFeature({
   }
 
   // Persist synchronously before acknowledging Electron's close request.
-  // Include an open stage editor's draft instead of silently losing it.
+  // Unconfirmed manual edits must be confirmed or canceled before saving.
   useEffect(() => {
-    if (import.meta.env.PROD) return
     return window.desktop.onGarrisonCloseSaveRequested(() => {
-      if (conflictDraft) {
-        onMessage('Resolve or cancel the Garrison conflict before saving and closing.')
+      if (stageEditor || conflictDraft) {
+        onMessage('Confirm or cancel unfinished Garrison squad edits before saving and closing.')
         window.desktop.completeGarrisonCloseSave(false)
         return
       }
       try {
         const candidate = cloneGarrison(working)
-        if (stageEditor) {
-          const stage = cloneGarrisonStage({
-            ...stageEditor.stage,
-            name: stageEditor.stage.name.trim() || 'Untitled Stage',
-          })
-          candidate.stages =
-            stageEditor.mode === 'new'
-              ? [...candidate.stages, stage]
-              : candidate.stages.map((entry) => (entry.id === stage.id ? stage : entry))
-        }
         if (!candidate.duplicateOperatorsAllowed && garrisonHasOperatorConflicts(candidate)) {
           onMessage('Resolve duplicate assignments before saving and closing.')
           window.desktop.completeGarrisonCloseSave(false)
@@ -833,7 +804,7 @@ export default function GarrisonSquadFeature({
   const displayedStages =
     stageEditor?.mode === 'new' ? [...working.stages, stageEditor.stage] : working.stages
 
-  return (
+  const content = (
     <>
       <section className="panel squad-panel garrison-panel" aria-labelledby="garrison-heading">
         <div className="section-heading">
@@ -845,6 +816,17 @@ export default function GarrisonSquadFeature({
 
         <DispatchSetupPanel
           mode="garrison"
+          secondaryActions={
+            <ClearSquadButton
+              label="Clear all stage squads"
+              disabled={
+                stageEditor !== null ||
+                conflictDraft !== null ||
+                !working.stages.some((stage) => stage.operatorIds.length > 0)
+              }
+              onClick={clearEverySquad}
+            />
+          }
           summary={
             <>
               <strong>{working.name}</strong>
@@ -1149,19 +1131,6 @@ export default function GarrisonSquadFeature({
           >
             {canUndo ? 'Undo Edit' : 'Redo Edit'}
           </button>
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={
-              stageEditor !== null ||
-              conflictDraft !== null ||
-              !working.stages.some((stage) => stage.operatorIds.length > 0)
-            }
-            onClick={clearEverySquad}
-            title="Clear all operator assignments, preserving the stage table"
-          >
-            Clear all
-          </button>
         </div>
         {eventsError && (
           <p className="garrison-event-error" role="status">
@@ -1222,7 +1191,10 @@ export default function GarrisonSquadFeature({
                         }
                         onChange={(event) =>
                           stageEditor?.stage.id === stage.id
-                            ? changeStageEditor({ ...stageEditor.stage, name: event.target.value })
+                            ? changeStageEditor({
+                                ...stageEditor.stage,
+                                name: event.target.value,
+                              })
                             : renameStage(stage.id, event.target.value)
                         }
                       />
@@ -1418,4 +1390,5 @@ export default function GarrisonSquadFeature({
       )}
     </>
   )
-}
+  return <Activity mode={active ? 'visible' : 'hidden'}>{content}</Activity>
+})

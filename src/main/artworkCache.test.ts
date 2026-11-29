@@ -28,6 +28,75 @@ afterEach(async () => {
 })
 
 describe('shared artwork policy', () => {
+  it('keeps six slots busy without waiting for the slowest item in a batch', async () => {
+    const assets = Array.from({ length: 10 }, (_, index) =>
+      operatorAvatarAsset(`char_pool_${index}`),
+    )
+    const waiting = new Map<string, (response: Response) => void>()
+    let active = 0,
+      maximum = 0
+    const fetchImpl = vi.fn((url: string | URL | Request) => {
+      active++
+      maximum = Math.max(maximum, active)
+      return new Promise<Response>((resolve) => {
+        waiting.set(String(url), (response) => {
+          active--
+          resolve(response)
+        })
+      })
+    })
+    const cache = new ArtworkCache({ root: await root(), fetchImpl: fetchImpl as typeof fetch })
+    const download = cache.download(assets, { signal: new AbortController().signal })
+    await vi.waitFor(() => expect(waiting.size).toBe(6), { interval: 5 })
+    waiting.get(assets[1].url)!(new Response(png))
+    await vi.waitFor(() => expect(waiting.has(assets[6].url)).toBe(true), { interval: 5 })
+    expect(active).toBe(6)
+    for (let index = 2; index < assets.length; index++) {
+      await vi.waitFor(() => expect(waiting.has(assets[index].url)).toBe(true), { interval: 5 })
+      waiting.get(assets[index].url)!(new Response(png))
+    }
+    waiting.get(assets[0].url)!(new Response(png))
+    expect((await download).downloaded).toBe(10)
+    expect(maximum).toBe(6)
+  })
+
+  it('reuses local portrait data URLs and invalidates them when memory is cleared', async () => {
+    const directory = await root()
+    const asset = operatorAvatarAsset('char_test')
+    const fetchImpl = vi.fn(async () => new Response(png))
+    const cache = new ArtworkCache({ root: directory, fetchImpl })
+    const image = await cache.image(asset)
+    await fs.rm(join(directory, 'shared-artwork'), { recursive: true })
+    // A cached-only lookup must hit memory and must never fetch a missing file.
+    expect(await cache.cachedImage(asset)).toBe(image)
+    cache.clearMemory()
+    expect(await cache.cachedImage(asset)).toBeNull()
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  it('shares concurrent local-only reads', async () => {
+    const directory = await root()
+    const asset = operatorAvatarAsset('char_test')
+    const cache = new ArtworkCache({
+      root: directory,
+      fetchImpl: vi.fn(async () => new Response(png)),
+    })
+    await cache.image(asset)
+    cache.clearMemory()
+    const read = vi.spyOn(
+      cache as unknown as { local: (asset: unknown) => Promise<Uint8Array | null> },
+      'local',
+    )
+    try {
+      const images = await Promise.all(Array.from({ length: 12 }, () => cache.cachedImage(asset)))
+      expect(new Set(images).size).toBe(1)
+      expect(images[0]).toContain('data:image/png;base64,')
+      expect(read).toHaveBeenCalledTimes(1)
+    } finally {
+      read.mockRestore()
+    }
+  })
+
   it('keeps completed files when bulk downloading is cancelled and skips them on resume', async () => {
     const directory = await root(),
       controller = new AbortController()

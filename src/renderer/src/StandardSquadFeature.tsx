@@ -200,8 +200,10 @@ export default function StandardSquadFeature({
   const [chainPoolOpen, setChainPoolOpen] = useState(false)
   const [chainPoolView, setChainPoolView] = useState<'available' | 'exhausted'>('available')
   const [chainPoolSort, setChainPoolSort] = useState('default')
-  const [chainPoolGroup, setChainPoolGroup] = useState('rarity')
+  const [selectedChainPoolGroup, setChainPoolGroup] = useState('rarity')
   const importedAccount = useImportedArknightsAccount()
+  const chainPoolGroup =
+    selectedChainPoolGroup === 'accountState' && !importedAccount ? 'none' : selectedChainPoolGroup
   const [chain, setChain] = useState<ChainSession | null>(null)
   const [editingSlot, setEditingSlot] = useState<number | null>(null)
   const [userPresets, setUserPresets] = useState<StoredSquadPreset[]>(() => loadUserSquadPresets())
@@ -1082,22 +1084,22 @@ export default function StandardSquadFeature({
               Operator Pool ({availableChainOperators.length} / {chainPoolSize})
             </summary>
             <div className="squad-filter-content">
-            <div className="squad-size-heading">
-              <span>Squad constraints</span>
-              <button
-                className="danger-button"
-                type="button"
-                disabled={!canResetConstraints}
-                onClick={resetConstraints}
-                title={
-                  selectedPreset
-                    ? `Reset to ${selectedPreset.name}`
-                    : 'Reset custom squad constraints'
-                }
-              >
-                Reset
-              </button>
-            </div>
+              <div className="squad-size-heading">
+                <span>Squad constraints</span>
+                <button
+                  className="danger-button"
+                  type="button"
+                  disabled={!canResetConstraints}
+                  onClick={resetConstraints}
+                  title={
+                    selectedPreset
+                      ? `Reset to ${selectedPreset.name}`
+                      : 'Reset custom squad constraints'
+                  }
+                >
+                  Reset
+                </button>
+              </div>
               <div className="chain-pool-toolbar">
                 <div
                   className="draft-status-main chain-pool-views"
@@ -1129,6 +1131,7 @@ export default function StandardSquadFeature({
                 </div>
                 <div className="chain-pool-sort">
                   <PoolSortControls
+                    hasAccount={Boolean(importedAccount)}
                     operatorSort={chainPoolSort}
                     groupBy={chainPoolGroup}
                     onSortChange={setChainPoolSort}

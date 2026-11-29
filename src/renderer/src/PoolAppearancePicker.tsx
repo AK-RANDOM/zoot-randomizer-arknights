@@ -163,7 +163,8 @@ function accountChoiceDescription(operator, accountResolution, preferences) {
   return 'Uses E2 fallback'
 }
 function AppearancePicker({ operator, preferences, importedAccount, onChoose, onClose }) {
-  const selected = appearanceChoiceForOperator(preferences, operator.id)
+  const savedChoice = appearanceChoiceForOperator(preferences, operator.id)
+  const selected = savedChoice === 'account' && !importedAccount ? 'e2' : savedChoice
   const defaultArts = operator.defaultArts ?? []
   const outfits = (operator.skins ?? [])
     .filter((skin) => !skin.isDefault && skinAvailableInRegion(skin, preferences.metadataRegion))

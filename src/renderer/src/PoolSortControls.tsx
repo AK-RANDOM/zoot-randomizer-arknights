@@ -3,11 +3,13 @@ export default function PoolSortControls({
   groupBy,
   onSortChange,
   onGroupChange,
+  hasAccount,
 }: {
   operatorSort: string
   groupBy: string
   onSortChange: (value: string) => void
   onGroupChange: (value: string) => void
+  hasAccount: boolean
 }) {
   return (
     <>
@@ -28,7 +30,7 @@ export default function PoolSortControls({
           <option value="releaseYear">Release</option>
           <option value="mainFaction">Main Faction</option>
           <option value="acquisition">Acquisition</option>
-          <option value="accountState">Account State</option>
+          {hasAccount && <option value="accountState">Account State</option>}
         </select>
       </label>
     </>

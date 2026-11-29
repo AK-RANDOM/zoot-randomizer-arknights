@@ -11,12 +11,6 @@
   --app-accent-selected-border: #3b8d7d;
   --app-accent-card-hover: #65e6c4;
   --app-accent-hold-border: #31574f;
-  --rarity-1: var(--app-accent);
-  --rarity-2: var(--app-accent);
-  --rarity-3: var(--app-accent);
-  --rarity-4: var(--app-accent);
-  --rarity-5: var(--app-accent);
-  --rarity-6: var(--app-accent);
   --line: #303c45;
   --stronghold-panel: #191f25;
   --stronghold-inset: #151b21;
@@ -26,7 +20,6 @@
 
 :root[data-theme='stronghold'] [data-rarity] {
   --rarity-color: var(--app-accent);
-  --rarity-border-color: var(--app-accent);
 }
 
 [data-theme='stronghold'] .panel {
@@ -429,12 +422,6 @@
   background: var(--stronghold-control);
 }
 
-[data-theme='stronghold'] .slot-config-card.is-constrained {
-  background:
-    linear-gradient(#151b21, #151b21) padding-box,
-    linear-gradient(var(--app-accent), var(--app-accent)) border-box !important;
-}
-
 [data-theme='stronghold']
   :is(
     .field small,
@@ -612,10 +599,6 @@
 
 :root[data-theme='stronghold'] .garrison-dispatch-ribbon {
   border-color: var(--app-accent);
-}
-
-:root[data-theme='stronghold'] .slot-locked-card {
-  background: var(--app-accent);
 }
 
 :root[data-theme='stronghold'] .squad-grid .operator-card--portrait .operator-card__art,

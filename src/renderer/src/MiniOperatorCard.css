@@ -8,7 +8,6 @@
 /* Curate's square layout, with the same tint handling as Draft's main cards.
    Host wrappers retain their actions; layouts wrap these fixed-size cards. */
 .app-shell .mini-operator-card-host[data-rarity] {
-  --rarity-border-color: var(--rarity-color);
   position: relative;
   display: block;
   box-sizing: border-box;

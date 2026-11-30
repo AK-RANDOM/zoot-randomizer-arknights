@@ -7,10 +7,10 @@
   width: 100%;
   min-height: 36px;
   padding: 0 10px;
-  border: 1px solid #3b3b41;
+  border: 1px solid var(--theme-line, #3b3b41);
   border-radius: 4px;
-  color: #ededf0;
-  background: #0f0f11;
+  color: var(--theme-text, #ededf0);
+  background: var(--theme-control, #0f0f11);
 }
 
 .operator-selector-search-row {

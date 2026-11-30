@@ -11,7 +11,6 @@ import {
 import {
   getDraftRulebookOperatorBaselineCost,
   getDraftRulebookOperatorCostBreakdown,
-  resolveDraftRulebookOperatorCosts,
 } from './draftRulebookCost'
 
 function cloneStandard(): DraftRulebook {
@@ -112,37 +111,16 @@ describe('Draft Rulebook static cost model', () => {
     rulebook.overrides.operatorCosts = { char_test: 36 }
     rulebook.generalRules.pullDistribution = {
       type: 'custom',
-      buckets: [
-        { id: 'all', weight: 0, rarities: [1, 2, 3, 4, 5, 6] },
-      ],
+      buckets: [{ id: 'all', weight: 0, rarities: [1, 2, 3, 4, 5, 6] }],
     }
 
-    expect(getDraftRulebookOperatorCostBreakdown(rulebook, operator('char_test', 6))).toMatchObject({
-      rarityCost: 30,
-      overrideDelta: 6,
-      baselineCost: 36,
-    })
-  })
-
-  it('resolves a pool-wide cost map and reports overrides not present in the dataset', () => {
-    const rulebook = cloneStandard()
-    rulebook.generalRules.economyRules = {
-      enabled: true,
-      rarityCosts: { 5: 12, 6: 30 },
-    }
-    rulebook.overrides.operatorCosts = {
-      char_known: 35,
-      char_future: 70,
-    }
-
-    const result = resolveDraftRulebookOperatorCosts(rulebook, [
-      operator('char_known', 6),
-      operator('char_other', 5),
-    ])
-
-    expect(result.byOperatorId.char_known?.baselineCost).toBe(35)
-    expect(result.byOperatorId.char_other?.baselineCost).toBe(12)
-    expect(result.unresolvedOverrideOperatorIds).toEqual(['char_future'])
+    expect(getDraftRulebookOperatorCostBreakdown(rulebook, operator('char_test', 6))).toMatchObject(
+      {
+        rarityCost: 30,
+        overrideDelta: 6,
+        baselineCost: 36,
+      },
+    )
   })
 
   it('includes stacked Anchor interactions in the exact maximum possible cost', () => {

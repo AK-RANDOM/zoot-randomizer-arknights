@@ -1,6 +1,14 @@
 import DispatchSetupPanel from './DispatchSetupPanel'
 import { useAppDialogs } from './AppDialogs'
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from 'react'
 import SquadValidationBox from './SquadValidationBox'
 import GarrisonDispatchRibbon from './GarrisonDispatchRibbon'
 import type { GarrisonDispatchControls } from './garrisonDispatch'
@@ -40,7 +48,6 @@ import {
   slotConstraintIsEmpty,
   type NumericConstraint,
   type RandomizerConstraints,
-  type RarityGroupKey,
   type SlotConstraint,
 } from '../../shared/constraints'
 import {
@@ -58,9 +65,7 @@ import {
   operatorClasses,
   operatorRarities,
   type Operator,
-  type OperatorClass,
   type OperatorDataset,
-  type OperatorRarity,
 } from '../../shared/operator'
 import {
   filterEligibleOperators,
@@ -69,7 +74,7 @@ import {
   validateConstraints,
   type ConstraintValidationResult,
 } from '../../shared/randomizer'
-import { dismissWarning, saveSquadHistoryEntry, warningIsDismissed } from './rendererPersistence'
+import { saveSquadHistoryEntry } from './rendererPersistence'
 
 const slots = Array.from({ length: 12 }, (_, index) => index + 1)
 const BOUND_WARNING_KEY = 'arknights-randomizer:dismiss-bound-reset-warning'
@@ -80,14 +85,6 @@ interface ChainSession {
   constraints: RandomizerConstraints
   exhausted: Operator[]
   historyContext: HistoryContext
-}
-
-interface PendingConfirmation {
-  title: string
-  body: string
-  confirmLabel: string
-  preferenceKey?: string
-  apply: () => void
 }
 
 function numericSummary(label: string, constraint: NumericConstraint | undefined): string | null {
@@ -121,53 +118,6 @@ function BatchRerollWarning({ reason }: { reason: string }): React.JSX.Element {
         </span>
       </span>
     </>
-  )
-}
-
-function ConfirmationDialog({
-  confirmation,
-  dontShowAgain,
-  setDontShowAgain,
-  onCancel,
-  onConfirm,
-}: {
-  confirmation: PendingConfirmation
-  dontShowAgain: boolean
-  setDontShowAgain: (value: boolean) => void
-  onCancel: () => void
-  onConfirm: () => void
-}): React.JSX.Element {
-  return (
-    <div className="confirmation-backdrop" role="presentation" onMouseDown={onCancel}>
-      <div
-        className="confirmation-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="confirmation-title"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <h3 id="confirmation-title">{confirmation.title}</h3>
-        <p>{confirmation.body}</p>
-        {confirmation.preferenceKey && (
-          <label className="confirmation-checkbox">
-            <input
-              type="checkbox"
-              checked={dontShowAgain}
-              onChange={(event) => setDontShowAgain(event.target.checked)}
-            />
-            <span>Don&apos;t show this warning again</span>
-          </label>
-        )}
-        <div className="confirmation-actions">
-          <button type="button" className="secondary-button" onClick={onCancel}>
-            Cancel
-          </button>
-          <button type="button" className="randomize-button" onClick={onConfirm}>
-            {confirmation.confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
   )
 }
 
@@ -217,12 +167,16 @@ export default function StandardSquadFeature({
   const [chain, setChain] = useState<ChainSession | null>(null)
   const [editingSlot, setEditingSlot] = useState<number | null>(null)
   const [selectedPresetId, setSelectedPresetId] = useState('builtin:none')
-  const [pendingConfirmation, setPendingConfirmation] = useState<PendingConfirmation | null>(null)
-  const [dontShowAgain, setDontShowAgain] = useState(false)
   const [presetNameDialog, setPresetNameDialog] = useState<{
     mode: 'save' | 'duplicate' | 'rename'
     initialValue: string
   } | null>(null)
+  const resetGeneratedSquad = useCallback((): void => {
+    history.current!.clear()
+    setSquad([])
+    setKeptSlots([])
+    setChain(null)
+  }, [])
   const lastResetRevision = useRef(resetRevision)
   const runWorker = useStandardSquadWorker()
   const [rolling, setRolling] = useState(false)
@@ -257,11 +211,9 @@ export default function StandardSquadFeature({
     if (lastResetRevision.current === resetRevision) return
     lastResetRevision.current = resetRevision
     if (chain) return
-    history.current!.clear()
-    setSquad([])
-    setKeptSlots([])
+    resetGeneratedSquad()
     setEditingSlot(null)
-  }, [chain, resetRevision])
+  }, [chain, resetRevision, resetGeneratedSquad])
 
   const validation = useMemo(() => {
     if (chain) return { valid: true, errors: [] }
@@ -304,30 +256,6 @@ export default function StandardSquadFeature({
   const canResetConstraints =
     squad.length === 0 && !squadConfigurationEquals(currentSquadConfiguration, resetConfiguration)
 
-  const requestConfirmation = (
-    preferenceKey: string,
-    title: string,
-    body: string,
-    confirmLabel: string,
-    apply: () => void,
-  ): void => {
-    if (warningIsDismissed(preferenceKey)) {
-      apply()
-      return
-    }
-    setDontShowAgain(false)
-    setPendingConfirmation({ title, body, confirmLabel, preferenceKey, apply })
-  }
-  const confirmPending = (): void => {
-    if (!pendingConfirmation) return
-    const action = pendingConfirmation.apply
-    if (dontShowAgain && pendingConfirmation.preferenceKey) {
-      dismissWarning(pendingConfirmation.preferenceKey)
-    }
-    setPendingConfirmation(null)
-    setDontShowAgain(false)
-    action()
-  }
   const markCustom = (): void => {
     if (!selectedPreset) setSelectedPresetId('custom')
   }
@@ -393,10 +321,7 @@ export default function StandardSquadFeature({
     if (!canResetConstraints) return
     onConstraintsChange((current) => applySquadConfiguration(current, resetConfiguration))
     if (chain) {
-      history.current!.clear()
-      setSquad([])
-      setKeptSlots([])
-      setChain(null)
+      resetGeneratedSquad()
     }
     setEditingSlot(null)
     if (!selectedPreset) setSelectedPresetId('custom')
@@ -408,74 +333,52 @@ export default function StandardSquadFeature({
     )
   }
   const clearSquad = (): void => {
-    history.current!.clear()
-    setSquad([])
-    setKeptSlots([])
-    setChain(null)
+    resetGeneratedSquad()
     onError(null)
     onMessage('Squad cleared. Slot constraints are ready to edit.')
   }
-  const applyBoundChange = (
+  const applyBoundChange = async (
     label: string,
     update: (current: RandomizerConstraints) => RandomizerConstraints,
-  ): void =>
-    requestConfirmation(
-      BOUND_WARNING_KEY,
-      'Apply boundary change?',
-      `Changing the ${label} squad bound will reset every slot constraint to Any / Any and clear the generated squad.`,
-      'Apply & Reset',
-      () => {
-        onConstraintsChange((current) => ({
-          ...update(current),
-          slots: createEmptySlotConstraints(),
-        }))
-        history.current!.clear()
-        setSquad([])
-        setKeptSlots([])
-        setChain(null)
-        setEditingSlot(null)
-        markCustom()
-        onError(null)
-        onMessage(`${label} bound saved. Slot constraints were reset.`)
-      },
+  ): Promise<void> => {
+    if (
+      constraints.slots.some((slot) => !slotConstraintIsEmpty(slot)) &&
+      !(await confirmAction({
+        preferenceKey: BOUND_WARNING_KEY,
+        title: 'Apply boundary change?',
+        message: `Changing the ${label} squad bound will reset every slot constraint to Any / Any and clear the generated squad.`,
+        confirmLabel: 'Apply & Reset',
+      }))
     )
-  const saveRarityBound = (rarity: OperatorRarity, next: NumericConstraint): void => {
-    const current = resolveNumericConstraint(constraints.rarity[rarity])
+      return
+    onConstraintsChange((current) => ({ ...update(current), slots: createEmptySlotConstraints() }))
+    resetGeneratedSquad()
+    setEditingSlot(null)
+    markCustom()
+    onError(null)
+    onMessage(`${label} bound saved. Slot constraints were reset.`)
+  }
+  const saveBound = <K extends 'rarity' | 'rarityGroups' | 'class'>(
+    field: K,
+    key: keyof RandomizerConstraints[K],
+    label: string,
+    next: NumericConstraint,
+  ): void => {
+    const current = resolveNumericConstraint(
+      constraints[field][key] as NumericConstraint | undefined,
+    )
     if (current.min === next.min && current.max === next.max) return
-    applyBoundChange(`${rarity}★`, (state) => {
-      const rarityBounds = { ...state.rarity }
-      if (numericConstraintIsDefault(next)) delete rarityBounds[rarity]
-      else rarityBounds[rarity] = { ...next }
-      return { ...state, rarity: rarityBounds }
+    void applyBoundChange(label, (state) => {
+      const bounds = { ...state[field] }
+      if (numericConstraintIsDefault(next)) delete bounds[key]
+      else Object.assign(bounds, { [key]: { ...next } })
+      return { ...state, [field]: bounds }
     })
   }
-  const saveRarityGroupBound = (group: RarityGroupKey, next: NumericConstraint): void => {
-    const current = resolveNumericConstraint(constraints.rarityGroups[group])
-    if (current.min === next.min && current.max === next.max) return
-    applyBoundChange(rarityGroupDefinitions[group].label, (state) => {
-      const rarityGroups = { ...state.rarityGroups }
-      if (numericConstraintIsDefault(next)) delete rarityGroups[group]
-      else rarityGroups[group] = { ...next }
-      return { ...state, rarityGroups }
-    })
-  }
-  const saveClassBound = (operatorClass: OperatorClass, next: NumericConstraint): void => {
-    const current = resolveNumericConstraint(constraints.class[operatorClass])
-    if (current.min === next.min && current.max === next.max) return
-    applyBoundChange(operatorClass, (state) => {
-      const classBounds = { ...state.class }
-      if (numericConstraintIsDefault(next)) delete classBounds[operatorClass]
-      else classBounds[operatorClass] = { ...next }
-      return { ...state, class: classBounds }
-    })
-  }
-  const applyPreset = (preset: SquadPreset): void => {
+  const applyPreset = async (preset: SquadPreset): Promise<void> => {
     const apply = (): void => {
       onConstraintsChange((current) => applySquadConfiguration(current, preset.configuration))
-      history.current!.clear()
-      setSquad([])
-      setKeptSlots([])
-      setChain(null)
+      resetGeneratedSquad()
       setEditingSlot(null)
       setSelectedPresetId(preset.id)
       onError(null)
@@ -488,13 +391,16 @@ export default function StandardSquadFeature({
     if (
       !squadConfigurationEquals(currentSquadConfiguration, BUILT_IN_SQUAD_PRESETS[0].configuration)
     ) {
-      requestConfirmation(
-        PRESET_WARNING_KEY,
-        `Apply “${preset.name}”?`,
-        'This will replace the current squad size, composition bounds, and per-slot constraints. Operator eligibility filters will be preserved.',
-        'Apply Preset',
-        apply,
+      if (
+        await confirmAction({
+          preferenceKey: PRESET_WARNING_KEY,
+          title: `Apply “${preset.name}”?`,
+          message:
+            'This will replace the current squad size, composition bounds, and per-slot constraints. Operator eligibility filters will be preserved.',
+          confirmLabel: 'Apply Preset',
+        })
       )
+        apply()
     } else apply()
   }
   const saveAsPreset = (): void => {
@@ -637,26 +543,24 @@ export default function StandardSquadFeature({
     importedAccount,
   ])
 
-  const toggleChainMode = (enabled: boolean): void => {
+  const toggleChainMode = async (enabled: boolean): Promise<void> => {
     const apply = (): void => {
       setChainMode(enabled)
-      setChain(null)
-      history.current!.clear()
-      setSquad([])
-      setKeptSlots([])
+      resetGeneratedSquad()
       onError(null)
     }
     if (squad.length === 0) {
       apply()
       return
     }
-    setDontShowAgain(false)
-    setPendingConfirmation({
-      title: enabled ? 'Enable Chain Mode?' : 'Disable Chain Mode?',
-      body: 'Changing Chain Mode clears the current squad and any exhausted operators.',
-      confirmLabel: enabled ? 'Enable & Clear' : 'Disable & Clear',
-      apply,
-    })
+    if (
+      await confirmAction({
+        title: enabled ? 'Enable Chain Mode?' : 'Disable Chain Mode?',
+        message: 'Changing Chain Mode clears the current squad and any exhausted operators.',
+        confirmLabel: enabled ? 'Enable & Clear' : 'Disable & Clear',
+      })
+    )
+      apply()
   }
 
   const historyContext = (): HistoryContext =>
@@ -1275,7 +1179,7 @@ export default function StandardSquadFeature({
                       labelText={`${rarity}★`}
                       value={constraints.rarity[rarity]}
                       disabled={squad.length > 0}
-                      onSave={(next) => saveRarityBound(rarity, next)}
+                      onSave={(next) => saveBound('rarity', rarity, `${rarity}★`, next)}
                     />
                   ))}
                 </div>
@@ -1289,7 +1193,9 @@ export default function StandardSquadFeature({
                       label={rarityGroupDefinitions[group].label}
                       value={constraints.rarityGroups[group]}
                       disabled={squad.length > 0}
-                      onSave={(next) => saveRarityGroupBound(group, next)}
+                      onSave={(next) =>
+                        saveBound('rarityGroups', group, rarityGroupDefinitions[group].label, next)
+                      }
                     />
                   ))}
                 </div>
@@ -1311,7 +1217,7 @@ export default function StandardSquadFeature({
                         labelText={classLabel}
                         value={constraints.class[operatorClass]}
                         disabled={squad.length > 0}
-                        onSave={(next) => saveClassBound(operatorClass, next)}
+                        onSave={(next) => saveBound('class', operatorClass, operatorClass, next)}
                       />
                     )
                   })}
@@ -1358,18 +1264,6 @@ export default function StandardSquadFeature({
           }
           onCancel={() => setPresetNameDialog(null)}
           onConfirm={confirmPresetName}
-        />
-      )}
-      {pendingConfirmation && (
-        <ConfirmationDialog
-          confirmation={pendingConfirmation}
-          dontShowAgain={dontShowAgain}
-          setDontShowAgain={setDontShowAgain}
-          onCancel={() => {
-            setPendingConfirmation(null)
-            setDontShowAgain(false)
-          }}
-          onConfirm={confirmPending}
         />
       )}
     </>

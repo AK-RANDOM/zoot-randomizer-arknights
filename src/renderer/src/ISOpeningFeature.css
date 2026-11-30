@@ -83,11 +83,6 @@
   min-width: 32px;
   padding: 0 8px;
 }
-.is-opening__hope-stepper input {
-  min-width: 24px;
-  color: inherit;
-  text-align: center;
-}
 .is-opening__columns {
   display: grid;
   grid-template-columns: minmax(220px, 326px) minmax(0, 542px);
@@ -110,9 +105,9 @@
   display: flex;
   flex-direction: column;
   padding: 12px;
-  border: 1px solid #2c2c31;
+  border: 1px solid var(--theme-line, #2c2c31);
   border-radius: 5px;
-  background: #111113;
+  background: var(--theme-inset, #111113);
 }
 .is-opening__recruitment-details {
   display: flex;
@@ -287,7 +282,7 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   padding: 0;
-  color: #d7d7dd;
+  color: var(--theme-muted, #d7d7dd);
   background: #171719;
   text-align: left;
 }
@@ -323,7 +318,7 @@
 }
 .is-opening .draft-operator-action[aria-pressed='true'] {
   border-color: #f2b84d;
-  background: #3a3020;
+  background: var(--theme-selected, #3a3020);
 }
 .is-opening__padlock {
   display: inline-block;
@@ -439,10 +434,10 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid #62626c;
+  border: 1px solid var(--theme-line, #62626c);
   border-radius: 50%;
-  color: #d7d7dd;
-  background: #202024;
+  color: var(--theme-text, #d7d7dd);
+  background: var(--theme-control, #202024);
   font-weight: 750;
 }
 .is-opening__strategy-help > button:hover,
@@ -467,10 +462,10 @@
   gap: 6px;
   width: min(280px, calc(100vw - 48px));
   padding: 12px;
-  border: 1px solid #414149;
+  border: 1px solid var(--theme-line, #414149);
   border-radius: 5px;
-  color: #d7d7dd;
-  background: #202024;
+  color: var(--theme-text, #d7d7dd);
+  background: var(--theme-control, #202024);
   box-shadow: 0 4px 16px #0008;
   font-size: 0.8rem;
   line-height: 1.45;
@@ -512,12 +507,6 @@
 }
 .is-opening__card-badges .is-opening__padlock {
   margin: 0;
-}
-.is-opening__note {
-  margin: 10px 0;
-  color: #a9a9b2;
-  font-size: 0.75rem;
-  line-height: 1.4;
 }
 @media (max-width: 960px) {
   .is-opening__submenu {

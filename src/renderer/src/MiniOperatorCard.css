@@ -205,15 +205,4 @@
   min-height: var(--mini-action-target);
 }
 
-.pool-entry-shell--imageGrid .pool-appearance-button {
-  min-width: var(--mini-action-target);
-  min-height: var(--mini-action-target);
-}
-
 /* Non-square Curate entries retain their default actions. */
-.pool-entry-shell:not(.pool-entry-shell--imageGrid) .pool-card-actions {
-  --mini-action-target: 44px;
-  --mini-action-gap: 4px;
-  --mini-action-padding: 3px;
-  --mini-action-font-size: 12px;
-}

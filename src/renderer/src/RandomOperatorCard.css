@@ -45,7 +45,8 @@
 
 .random-operator-card__caption {
   z-index: 2;
-  gap: 3px;
+  gap: 2px;
+  font-size: var(--slot-caption-font, inherit);
 }
 
 /* Unavailable capacity is rendered with the shared Draft locked-slot frame. */
@@ -71,4 +72,66 @@
   position: absolute;
   z-index: 2;
   color: #ffffff;
+}
+
+.squad-grid--responsive .squad-slot > .random-operator-card {
+  display: var(--slot-display, flex);
+  border: var(--operator-card-border, 1px) solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: var(--operator-card-radius, 4px);
+  background: #171719;
+  box-shadow: none;
+  color: var(--theme-muted, #b7b7bc);
+}
+
+.random-operator-card::after {
+  position: absolute;
+  z-index: var(--slot-strip-z, auto);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--operator-card-rarity-strip, 3px);
+  content: '';
+  background: var(--slot-rarity-strip, var(--line, #66666e));
+  pointer-events: none;
+}
+
+.random-operator-card > .slot-config-number {
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--slot-badge-size, 28px);
+  height: var(--slot-badge-size, 28px);
+  border: 0;
+  border-radius: 0;
+  background: var(--slot-badge-background, rgba(0, 0, 0, 0.75));
+  box-shadow: none;
+}
+
+.random-operator-card__caption {
+  top: 0;
+  right: var(--slot-caption-right, 4px);
+  bottom: auto;
+  left: calc(var(--slot-badge-size, 28px) + 4px);
+  min-height: var(--slot-badge-size, 28px);
+  align-content: center;
+  font-size: var(--slot-caption-font, inherit);
+}
+
+.random-operator-card__caption strong {
+  font-size: var(--slot-name-size, 12px);
+  line-height: 1.12;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.92);
+  -webkit-text-stroke: 0;
+  paint-order: normal;
+}
+
+:where(:root[data-compact-cards='true']) .squad-grid--responsive {
+  --slot-badge-size: 18px;
+  --slot-badge-background: rgba(0, 0, 0, 0.6);
+  --slot-caption-right: 3px;
+  --slot-name-size: 0.6rem;
+  --slot-strip-z: 3;
+  --slot-display: block;
+  --slot-caption-font: 0.6rem;
 }

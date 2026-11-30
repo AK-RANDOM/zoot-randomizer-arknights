@@ -47,7 +47,7 @@
 
 .operator-filter-class-tab.is-active {
   border-color: rgba(255, 255, 255, 0.55);
-  background: rgba(255, 255, 255, 0.11);
+  background: var(--theme-selected, rgba(255, 255, 255, 0.11));
 }
 
 .operator-filter-class-tab small {
@@ -74,9 +74,9 @@
 .operator-filter-subclass-panel {
   margin-top: 0.8rem;
   padding: 0.8rem;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--theme-line, rgba(255, 255, 255, 0.08));
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.12);
+  background: var(--theme-inset, rgba(0, 0, 0, 0.12));
 }
 
 .operator-filter-subclass-panel-heading {
@@ -111,7 +111,7 @@
 .operator-filter-subclass-tile.is-enabled {
   opacity: 1;
   border-color: rgba(255, 255, 255, 0.42);
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--theme-selected, rgba(255, 255, 255, 0.09));
 }
 
 .operator-filter-faction-mode {
@@ -133,9 +133,9 @@
   align-items: start;
   min-width: 0;
   padding: 0.4rem;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--theme-line, rgba(255, 255, 255, 0.07));
   border-radius: 10px;
-  background: rgba(0, 0, 0, 0.08);
+  background: var(--theme-inset, rgba(0, 0, 0, 0.08));
 }
 
 .operator-filter-faction-parent {

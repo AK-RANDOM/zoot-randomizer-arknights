@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import useTouchCardActions from './useTouchCardActions'
+import type { CSSProperties } from 'react'
 import type { OperatorRarity } from '../../shared/operator'
 import type { SlotConstraint } from '../../shared/constraints'
 import './RandomOperatorCard.css'
@@ -43,19 +44,7 @@ export default function RandomOperatorCard({
   onModify: () => void
   onReset: () => void
 }): React.JSX.Element {
-  const cardRef = useRef<HTMLDivElement>(null)
-  const touchPointer = useRef(false)
-  const [touchActionsOpen, setTouchActionsOpen] = useState(false)
-  useEffect(() => {
-    if (!touchActionsOpen) return
-    const closeOutside = (event: PointerEvent): void => {
-      if (event.target instanceof Node && !cardRef.current?.contains(event.target)) {
-        setTouchActionsOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', closeOutside)
-    return () => document.removeEventListener('pointerdown', closeOutside)
-  }, [touchActionsOpen])
+  const { ref: cardRef, handlers: touchActions } = useTouchCardActions<HTMLDivElement>()
 
   return (
     <div
@@ -63,16 +52,7 @@ export default function RandomOperatorCard({
       className={`slot-config-card standard-slot-action-card random-operator-card${constrained ? ' is-constrained' : ''}`}
       style={constrained ? constrainedCardStyle(constraint.rarities) : undefined}
       aria-label={`Squad slot ${slot} constraint`}
-      data-touch-actions-open={touchActionsOpen || undefined}
-      onPointerDownCapture={(event) => {
-        touchPointer.current = event.pointerType === 'touch'
-      }}
-      onClickCapture={(event) => {
-        if (event.detail === 0 || !touchPointer.current || touchActionsOpen) return
-        event.preventDefault()
-        event.stopPropagation()
-        setTouchActionsOpen(true)
-      }}
+      {...touchActions}
     >
       <span className="slot-config-number">{slot}</span>
       <RandomOperatorCardContent />

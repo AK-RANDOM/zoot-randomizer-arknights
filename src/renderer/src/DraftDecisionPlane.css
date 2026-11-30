@@ -92,13 +92,6 @@
   width: 100%;
   aspect-ratio: 1 / 2;
 }
-.draft-decision-group .operator-card--portrait {
-  border: 3px solid var(--rarity-color, #66666e);
-  border-radius: 4px;
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, 0.05),
-    0 8px 20px rgba(0, 0, 0, 0.28);
-}
 .draft-decision-control {
   width: 100%;
   margin-top: 8px;
@@ -112,10 +105,14 @@
   display: grid;
   overflow: hidden;
   padding: 14px;
-  border: 1px dashed #55555e;
+  border: 1px dashed var(--theme-line, #55555e);
   border-radius: 6px;
-  color: #8f8f96;
-  background: linear-gradient(180deg, rgba(75, 85, 105, 0.12), rgba(21, 21, 24, 0.95)), #151518;
+  color: var(--theme-muted, #8f8f96);
+  background: var(
+    --theme-inset,
+    linear-gradient(180deg, rgba(75, 85, 105, 0.12), rgba(21, 21, 24, 0.95)),
+    #151518
+  );
   text-align: center;
 }
 .draft-hold-surface__body {
@@ -184,9 +181,9 @@
   background: linear-gradient(180deg, rgba(151, 38, 45, 0.4), rgba(52, 17, 21, 0.95)), #1b1114;
 }
 .draft-forfeit-surface:disabled {
-  border-color: #3b3639;
-  color: #777278;
-  background: #171719;
+  border-color: var(--theme-line, #3b3639);
+  color: var(--theme-muted, #777278);
+  background: var(--theme-inset, #171719);
   cursor: not-allowed;
 }
 .draft-forfeit-surface__body {
@@ -294,4 +291,103 @@
 }
 .draft-hold-surface--empty .draft-hold-surface__body {
   gap: 0;
+}
+
+:where(:root[data-compact-cards='false']) {
+  .app-shell .draft-decision-plane {
+    display: flex;
+    gap: var(--draft-card-gap);
+  }
+
+  .app-shell .draft-decision-plane :is(.draft-decision-group--offers, .draft-decision-side-rail) {
+    width: auto;
+    min-width: 0;
+  }
+
+  .app-shell
+    .draft-decision-plane
+    :is(.operator-card, .draft-hold-surface, .draft-forfeit-surface) {
+    height: auto;
+  }
+}
+
+:where(:root[data-compact-cards='false']) {
+  .app-shell
+    .draft-panel
+    :is(
+      .draft-squad-avatar,
+      .draft-squad-slot__frame,
+      .draft-squad-overflow,
+      .draft-squad-expand,
+      .draft-hold-surface,
+      .draft-forfeit-surface
+    ) {
+    border: var(--operator-card-border, 1px) solid var(--line, rgba(255, 255, 255, 0.12));
+    border-radius: var(--operator-card-radius, 4px);
+    box-shadow: none;
+  }
+
+  .app-shell .draft-panel :is(.draft-hold-surface, .draft-forfeit-surface) {
+    padding: 0;
+    background: #171719;
+    text-align: left;
+  }
+
+  .app-shell .draft-panel :is(.draft-hold-surface, .draft-forfeit-surface)::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: var(--operator-card-rarity-strip, 3px);
+    content: '';
+    background: var(--line, #66666e);
+    pointer-events: none;
+  }
+
+  .app-shell .draft-panel .draft-forfeit-surface::after {
+    background: #cf494f;
+  }
+
+  .app-shell .draft-panel .draft-forfeit-surface {
+    background: linear-gradient(180deg, rgba(122, 32, 38, 0.28), rgba(43, 16, 19, 0.92)), #171113;
+  }
+
+  .app-shell .draft-panel .draft-forfeit-surface:hover:not(:disabled) {
+    background: linear-gradient(180deg, rgba(151, 38, 45, 0.4), rgba(52, 17, 21, 0.95)), #1b1114;
+  }
+
+  .app-shell .draft-panel .draft-forfeit-surface:disabled {
+    background: #171719;
+  }
+
+  .app-shell .draft-panel :is(.draft-hold-surface__body, .draft-forfeit-surface__body) {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    left: 4px;
+    height: calc(var(--operator-card-icon-size, 28px) + 2 * var(--operator-card-icon-padding, 0px));
+    align-content: center;
+    gap: 0;
+  }
+
+  .app-shell .draft-panel :is(.draft-hold-surface__body, .draft-forfeit-surface__body) strong {
+    color: #fff;
+    font-size: var(--operator-card-name-size, 12px);
+    line-height: 1.1;
+  }
+
+  .app-shell .draft-panel .draft-decision-economy {
+    top: auto;
+    right: 0;
+    bottom: var(--operator-card-rarity-strip, 3px);
+    width: calc(var(--operator-card-icon-size, 28px) + 2 * var(--operator-card-icon-padding, 0px));
+    height: calc(var(--operator-card-icon-size, 28px) + 2 * var(--operator-card-icon-padding, 0px));
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: rgba(0, 0, 0, var(--operator-card-badge-opacity, 0.75));
+    box-shadow: none;
+  }
 }

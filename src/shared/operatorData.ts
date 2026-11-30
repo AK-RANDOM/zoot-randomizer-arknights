@@ -28,7 +28,6 @@ import {
   MONSTER_HUNTER_GLOBAL_RELEASE,
   RELEASE_METADATA_UPSTREAM,
   buildReleaseCategoryMap,
-  buildReleaseDateMap,
   releaseYearGroup,
   type OperatorReleaseCategory,
   type OperatorReleaseDates,
@@ -89,10 +88,6 @@ export const GAME_DATA_LOCALES = [
 
 export function gameDataExcelPath(locale: GameLocale, filename: string): string {
   return `${locale}/gamedata/excel/${filename}`
-}
-
-export function gameDataExcelUrl(locale: GameLocale, filename: string): string {
-  return `https://raw.githubusercontent.com/${UPSTREAM.gamedataRepo}/master/${gameDataExcelPath(locale, filename)}`
 }
 
 export { CLASS_ICON_FILES }
@@ -430,14 +425,6 @@ function alterGroups(...metas: Array<RawCharacterMetaTable | undefined>): Map<st
     }
   }
   return result
-}
-
-export function createReleaseDateMap(
-  infoSource: string,
-  candidateSource: string,
-  eventSource: string,
-): Record<string, OperatorReleaseDates> {
-  return buildReleaseDateMap(infoSource, candidateSource, eventSource)
 }
 
 export function createReleaseCategoryMap(

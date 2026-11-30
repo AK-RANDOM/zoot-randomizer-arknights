@@ -18,7 +18,6 @@ export {
   getDraftHoldUpkeepCost,
   getDraftHoldUpkeepCostWithConfiguration,
   getDraftOperatorCost,
-  getDraftOperatorCostForState,
   getDraftOperatorCostForStateWithConfiguration,
   getDraftOperatorCostWithConfiguration,
 } from './draft/economy'

@@ -751,54 +751,31 @@ export default memo(function GarrisonSquadFeature({
     )
   }
 
-  const undoEdit = (): void => {
+  const restoreEdit = (direction: 'undo' | 'redo'): void => {
     if (conflictDraft) return
+    const opposite = direction === 'undo' ? 'redo' : 'undo'
+    const action = direction === 'undo' ? 'Undid' : 'Redid'
     if (stageEditor) {
-      if (!stageEditor.undo) return
+      if (!stageEditor[direction]) return
       setStageEditor((current) =>
-        current?.undo
+        current?.[direction]
           ? {
               ...current,
-              stage: cloneGarrisonStage(current.undo),
-              undo: null,
-              redo: cloneGarrisonStage(current.stage),
+              stage: cloneGarrisonStage(current[direction]),
+              [direction]: null,
+              [opposite]: cloneGarrisonStage(current.stage),
             }
           : current,
       )
-      onMessage('Undid the previous stage edit.')
+      onMessage(`${action} the previous stage edit.`)
       return
     }
-    if (!undoWorking) return
-    const previous = cloneGarrison(undoWorking)
-    setRedoWorking(cloneGarrison(working))
-    setUndoWorking(null)
-    setWorking(previous)
-    onMessage('Undid the previous Garrison edit.')
-  }
-
-  const redoEdit = (): void => {
-    if (conflictDraft) return
-    if (stageEditor) {
-      if (!stageEditor.redo) return
-      setStageEditor((current) =>
-        current?.redo
-          ? {
-              ...current,
-              stage: cloneGarrisonStage(current.redo),
-              undo: cloneGarrisonStage(current.stage),
-              redo: null,
-            }
-          : current,
-      )
-      onMessage('Redid the previous stage edit.')
-      return
-    }
-    if (!redoWorking) return
-    const next = cloneGarrison(redoWorking)
-    setUndoWorking(cloneGarrison(working))
-    setRedoWorking(null)
-    setWorking(next)
-    onMessage('Redid the previous Garrison edit.')
+    const snapshot = direction === 'undo' ? undoWorking : redoWorking
+    if (!snapshot) return
+    setUndoWorking(direction === 'undo' ? null : cloneGarrison(working))
+    setRedoWorking(direction === 'redo' ? null : cloneGarrison(working))
+    setWorking(cloneGarrison(snapshot))
+    onMessage(`${action} the previous Garrison edit.`)
   }
 
   const displayedStages =
@@ -1127,7 +1104,7 @@ export default memo(function GarrisonSquadFeature({
             type="button"
             className="secondary-button garrison-history-toggle"
             disabled={(!canUndo && !canRedo) || conflictDraft !== null}
-            onClick={canUndo ? undoEdit : redoEdit}
+            onClick={() => restoreEdit(canUndo ? 'undo' : 'redo')}
           >
             {canUndo ? 'Undo Edit' : 'Redo Edit'}
           </button>

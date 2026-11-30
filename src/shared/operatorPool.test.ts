@@ -45,26 +45,27 @@ const roster = [
 ]
 
 describe('Iteration 6 Pool persistence model', () => {
-  it('always shows Curate names, including for legacy preferences', () => {
-    expect(
-      normalizeOperatorPreferences({ version: 7, showCurateNames: true }).showCurateNames,
-    ).toBe(true)
-    expect(normalizeOperatorPreferences({ poolPresentation: 'detailedList' }).showCurateNames).toBe(
-      true,
-    )
+  it('ignores retired Curate layout preferences without losing other saved settings', () => {
+    const normalized = normalizeOperatorPreferences({
+      version: 7,
+      poolPresentation: 'detailedList',
+      showCurateNames: false,
+      excludedOperatorIds: ['char_a'],
+    })
+    expect(normalized.excludedOperatorIds).toEqual(['char_a'])
+    expect(normalized).not.toHaveProperty('poolPresentation')
+    expect(normalized).not.toHaveProperty('showCurateNames')
   })
   it('defaults to Global metadata, image grid, and no explicit exclusions', () => {
     expect(createDefaultOperatorPreferences()).toEqual({
       version: 7,
       metadataRegion: 'global',
       gameLocale: 'en',
-      poolPresentation: 'imageGrid',
       accountFilterMode: 'ignore',
       accountProgressionMin: { elite: 0, level: 1 },
       accountProgressionMax: { elite: 2, level: 90 },
       accountIncludeCappedLowRarity: false,
       showAccountProgression: false,
-      showCurateNames: true,
       excludedOperatorIds: [],
       operatorAppearances: {},
       defaultAppearance: 'e2',
@@ -84,13 +85,11 @@ describe('Iteration 6 Pool persistence model', () => {
       version: 7,
       metadataRegion: 'cn',
       gameLocale: 'en',
-      poolPresentation: 'detailedList',
       accountFilterMode: 'ignore',
       accountProgressionMin: { elite: 0, level: 1 },
       accountProgressionMax: { elite: 2, level: 90 },
       accountIncludeCappedLowRarity: false,
       showAccountProgression: false,
-      showCurateNames: true,
       excludedOperatorIds: ['char_a', 'char_b'],
       operatorAppearances: {},
       defaultAppearance: 'e2',
@@ -112,7 +111,6 @@ describe('Iteration 6 Pool persistence model', () => {
       version: 7,
       metadataRegion: 'global',
       gameLocale: 'jp',
-      poolPresentation: 'compactCard',
       accountFilterMode: 'owned',
     })
   })
@@ -317,7 +315,6 @@ describe('Iteration 6 Pool persistence model', () => {
         version: 4,
         metadataRegion: 'global',
         gameLocale: 'en',
-        poolPresentation: 'imageGrid',
         ownedOperatorsOnly: true,
         excludedOperatorIds: [],
         operatorAppearances: { char_old: 'account' },

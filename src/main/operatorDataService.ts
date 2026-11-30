@@ -5,9 +5,6 @@ import type { OperatorDataset } from '../shared/operator'
 import { operatorAvatarAsset } from '../shared/artwork'
 import { operatorArtworkCache } from './operatorArtwork'
 import { createDataPackageRepository } from './dataPackageRepository'
-export function clearOperatorImageMemoryCaches(): void {
-  operatorArtworkCache().clearMemory()
-}
 let dataClient: ReturnType<typeof createDataPackageRepository> | undefined
 
 export function getOperatorDataClient() {

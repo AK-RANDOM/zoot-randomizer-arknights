@@ -10,15 +10,21 @@ import {
 } from 'react'
 import './AppDialogs.css'
 import { resolveAppDialogCopy, type AppDialogCopy } from './appDialogCopy'
+import { dismissWarning, warningIsDismissed } from './rendererPersistence'
 
-interface DialogRequest extends AppDialogCopy {
+interface ConfirmationCopy extends AppDialogCopy {
+  confirmLabel?: string
+  preferenceKey?: string
+}
+
+interface DialogRequest extends ConfirmationCopy {
   confirmation: boolean
   resolve: (confirmed: boolean) => void
   alternate?: { label: string; action: () => void }
 }
 
 interface AppDialogs {
-  confirmAction: (copy: AppDialogCopy | string) => Promise<boolean>
+  confirmAction: (copy: ConfirmationCopy | string) => Promise<boolean>
   showNotice: (copy: AppDialogCopy | string) => void
   chooseSaveBeforeClose: (copy: AppDialogCopy | string) => Promise<'save' | 'discard' | 'cancel'>
 }
@@ -39,6 +45,9 @@ function AppDialog({
   onFinish: (confirmed: boolean) => void
 }): React.JSX.Element {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [remember, setRemember] = useState(false)
+
+  useEffect(() => setRemember(false), [request])
 
   useLayoutEffect(() => {
     const element = dialog.current
@@ -61,6 +70,16 @@ function AppDialog({
     >
       <h3 id="app-dialog-title">{request.title}</h3>
       <p id="app-dialog-message">{request.message}</p>
+      {request.preferenceKey && (
+        <label className="confirmation-checkbox">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(event) => setRemember(event.target.checked)}
+          />
+          <span>Don&apos;t show this warning again</span>
+        </label>
+      )}
       <div className="confirmation-actions">
         {request.confirmation && (
           <button
@@ -81,9 +100,13 @@ function AppDialog({
           type="button"
           className="randomize-button"
           autoFocus={!request.confirmation}
-          onClick={() => onFinish(true)}
+          onClick={() => {
+            if (remember && request.preferenceKey) dismissWarning(request.preferenceKey)
+            onFinish(true)
+          }}
         >
-          {request.alternate ? 'Save Garrison' : request.confirmation ? 'Continue' : 'OK'}
+          {request.confirmLabel ??
+            (request.alternate ? 'Save Garrison' : request.confirmation ? 'Continue' : 'OK')}
         </button>
       </div>
     </dialog>
@@ -95,7 +118,14 @@ export function AppDialogProvider({ children }: { children: ReactNode }): React.
   const [active, setActive] = useState<DialogRequest | null>(null)
 
   const enqueue = useCallback(
-    (copy: AppDialogCopy | string, confirmation: boolean): Promise<boolean> => {
+    (copy: ConfirmationCopy | string, confirmation: boolean): Promise<boolean> => {
+      if (
+        typeof copy !== 'string' &&
+        copy.preferenceKey &&
+        warningIsDismissed(copy.preferenceKey)
+      ) {
+        return Promise.resolve(true)
+      }
       return new Promise((resolve) => {
         const request = { ...resolveAppDialogCopy(copy), confirmation, resolve }
         pending.current.push(request)
@@ -105,7 +135,7 @@ export function AppDialogProvider({ children }: { children: ReactNode }): React.
     [],
   )
   const confirmAction = useCallback(
-    (copy: AppDialogCopy | string) => enqueue(copy, true),
+    (copy: ConfirmationCopy | string) => enqueue(copy, true),
     [enqueue],
   )
   const showNotice = useCallback(

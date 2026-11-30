@@ -54,14 +54,13 @@ describe('Iteration 6 operator preference storage', () => {
     expect(loadOperatorPreferences()).toEqual(createDefaultOperatorPreferences())
   })
 
-  it('persists metadata region, Pool presentation, and explicit exclusions', () => {
+  it('persists metadata region and explicit exclusions', () => {
     const storage = createStorage()
     installWindow(storage)
 
     const preferences = {
       ...createDefaultOperatorPreferences(),
       metadataRegion: 'cn' as const,
-      poolPresentation: 'detailedList' as const,
       excludedOperatorIds: ['char_a', 'char_b'],
     }
     saveOperatorPreferences(preferences)

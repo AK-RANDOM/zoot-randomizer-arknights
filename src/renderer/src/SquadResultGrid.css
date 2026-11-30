@@ -1,8 +1,8 @@
 .squad-result-empty {
   height: 100%;
-  border: 1px solid #3a3a41;
+  border: 1px solid var(--theme-line, #3a3a41);
   border-radius: 4px;
-  background: #171719;
+  background: var(--theme-inset, #171719);
 }
 
 .squad-result-grid .squad-result-slot--overflow .operator-card {

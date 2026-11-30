@@ -27,15 +27,12 @@ it.each([false, true])(
 )
 describe('Standard placeholder card alignment', () => {
   const css = readFileSync(new URL('./RandomOperatorCard.css', import.meta.url), 'utf8')
-  const sharedCss = readFileSync(new URL('./PresentationPreferences.css', import.meta.url), 'utf8')
 
   it('uses the same caption inset for constrained and unconstrained placeholders', () => {
     expect(css).toContain('.random-operator-card__caption {')
-    expect(sharedCss).toContain('.operator-card--portrait .operator-card__caption,')
-    expect(sharedCss).toContain('.random-operator-card__caption,')
-    expect(sharedCss).toContain('right: 10px')
-    expect(sharedCss).toContain('bottom: 10px')
-    expect(sharedCss).toContain('left: 10px')
+    expect(css).toContain('left: calc(var(--slot-badge-size, 28px) + 4px)')
+    expect(css).toContain('right: var(--slot-caption-right, 4px)')
+    expect(css).toContain('--slot-badge-size: 18px')
     expect(css).not.toContain('.random-operator-card.is-constrained .random-operator-card__caption')
   })
 

@@ -19,11 +19,6 @@ export interface DraftRulebookOperatorCostBreakdown {
   maximumCost: number
 }
 
-export interface DraftRulebookOperatorCostResolution {
-  byOperatorId: Record<string, DraftRulebookOperatorCostBreakdown>
-  unresolvedOverrideOperatorIds: string[]
-}
-
 interface InteractionRangeState {
   progressiveCounts: number[]
   thresholdCounts: number[]
@@ -52,7 +47,7 @@ function includesOperator(operatorIds: readonly string[] | undefined, operatorId
 }
 
 function rangeStateKey(state: InteractionRangeState): string {
-  return `${state.progressiveCounts.join(',')}|${state.thresholdCounts.join(',')}|${state.thresholdAnchors.map((value) => value ? '1' : '0').join('')}`
+  return `${state.progressiveCounts.join(',')}|${state.thresholdCounts.join(',')}|${state.thresholdAnchors.map((value) => (value ? '1' : '0')).join('')}`
 }
 
 function cloneRangeState(state: InteractionRangeState): InteractionRangeState {
@@ -80,8 +75,10 @@ function anchorModifierForPriorOperator(
   for (const interaction of interactions) {
     const candidateIsSource = includesOperator(interaction.sourceOperatorIds, candidateId)
     const candidateIsTarget = includesOperator(interaction.targetOperatorIds, candidateId)
-    const completesForward = candidateIsSource && includesOperator(interaction.targetOperatorIds, priorOperatorId)
-    const completesReverse = candidateIsTarget && includesOperator(interaction.sourceOperatorIds, priorOperatorId)
+    const completesForward =
+      candidateIsSource && includesOperator(interaction.targetOperatorIds, priorOperatorId)
+    const completesReverse =
+      candidateIsTarget && includesOperator(interaction.sourceOperatorIds, priorOperatorId)
     if (completesForward || completesReverse) modifier += interaction.modifier
   }
   return modifier
@@ -107,7 +104,8 @@ function nonlinearModifierForState(
   thresholdDimensions.forEach((dimension, index) => {
     const interaction = dimension.interaction
     const groupBefore = state.thresholdCounts[index]
-    const anchorBefore = interaction.anchorOperatorIds === undefined || state.thresholdAnchors[index]
+    const anchorBefore =
+      interaction.anchorOperatorIds === undefined || state.thresholdAnchors[index]
     const groupAfter = Math.min(
       interaction.threshold,
       groupBefore + (dimension.candidateInGroup ? 1 : 0),
@@ -143,7 +141,8 @@ function getInteractionCostRange(
   const progressiveDimensions: ProgressiveRangeDimension[] = resolved
     .filter(
       (interaction): interaction is ResolvedDraftProgressiveInteraction =>
-        interaction.type === 'progressive' && includesOperator(interaction.groupOperatorIds, candidate.id),
+        interaction.type === 'progressive' &&
+        includesOperator(interaction.groupOperatorIds, candidate.id),
     )
     .map((interaction) => ({
       interaction,
@@ -152,7 +151,10 @@ function getInteractionCostRange(
       countCap: Math.max(0, (interaction.steps.at(-1)?.memberCount ?? 1) - 1),
     }))
   const thresholdDimensions: ThresholdRangeDimension[] = resolved
-    .filter((interaction): interaction is ResolvedDraftThresholdInteraction => interaction.type === 'threshold')
+    .filter(
+      (interaction): interaction is ResolvedDraftThresholdInteraction =>
+        interaction.type === 'threshold',
+    )
     .map((interaction) => ({
       interaction,
       candidateInGroup: includesOperator(interaction.groupOperatorIds, candidate.id),
@@ -168,21 +170,31 @@ function getInteractionCostRange(
     ),
   }
   let states = new Map<string, InteractionRangeEnvelope>([
-    [rangeStateKey(initialState), {
-      state: initialState,
-      minimumAnchorModifier: 0,
-      maximumAnchorModifier: 0,
-    }],
+    [
+      rangeStateKey(initialState),
+      {
+        state: initialState,
+        minimumAnchorModifier: 0,
+        maximumAnchorModifier: 0,
+      },
+    ],
   ])
 
   const priorOperators = datasetOperators.filter((operator) => {
     if (operator.id === candidate.id) return false
-    if (anchorModifierForPriorOperator(anchorInteractions, candidate.id, operator.id) !== 0) return true
-    if (progressiveDimensions.some((dimension) =>
-      includesOperator(dimension.interaction.groupOperatorIds, operator.id))) return true
-    return thresholdDimensions.some((dimension) =>
-      includesOperator(dimension.interaction.groupOperatorIds, operator.id) ||
-      includesOperator(dimension.interaction.anchorOperatorIds, operator.id))
+    if (anchorModifierForPriorOperator(anchorInteractions, candidate.id, operator.id) !== 0)
+      return true
+    if (
+      progressiveDimensions.some((dimension) =>
+        includesOperator(dimension.interaction.groupOperatorIds, operator.id),
+      )
+    )
+      return true
+    return thresholdDimensions.some(
+      (dimension) =>
+        includesOperator(dimension.interaction.groupOperatorIds, operator.id) ||
+        includesOperator(dimension.interaction.anchorOperatorIds, operator.id),
+    )
   })
 
   for (const priorOperator of priorOperators) {
@@ -256,14 +268,8 @@ function getInteractionCostRange(
       progressiveDimensions,
       thresholdDimensions,
     )
-    minimumModifier = Math.min(
-      minimumModifier,
-      envelope.minimumAnchorModifier + nonlinearModifier,
-    )
-    maximumModifier = Math.max(
-      maximumModifier,
-      envelope.maximumAnchorModifier + nonlinearModifier,
-    )
+    minimumModifier = Math.min(minimumModifier, envelope.minimumAnchorModifier + nonlinearModifier)
+    maximumModifier = Math.max(maximumModifier, envelope.maximumAnchorModifier + nonlinearModifier)
   }
 
   // The initial state is always reachable, but keep this defensive fallback so
@@ -308,7 +314,7 @@ export function getDraftRulebookOperatorCostBreakdown(
     rulebook.overrides.operatorCosts,
     operator.id,
   )
-    ? rulebook.overrides.operatorCosts[operator.id] ?? null
+    ? (rulebook.overrides.operatorCosts[operator.id] ?? null)
     : null
   const baselineCost = overrideCost ?? rarityCost
   const range = datasetOperators
@@ -331,27 +337,4 @@ export function getDraftRulebookOperatorBaselineCost(
   operator: Operator,
 ): number {
   return getDraftRulebookOperatorCostBreakdown(rulebook, operator).baselineCost
-}
-
-export function resolveDraftRulebookOperatorCosts(
-  rulebook: DraftRulebook,
-  operators: readonly Operator[],
-): DraftRulebookOperatorCostResolution {
-  const byOperatorId: Record<string, DraftRulebookOperatorCostBreakdown> = {}
-  const operatorIds = new Set<string>()
-
-  for (const operator of operators) {
-    operatorIds.add(operator.id)
-    byOperatorId[operator.id] = getDraftRulebookOperatorCostBreakdown(
-      rulebook,
-      operator,
-      operators,
-    )
-  }
-
-  const unresolvedOverrideOperatorIds = Object.keys(rulebook.overrides.operatorCosts)
-    .filter((operatorId) => !operatorIds.has(operatorId))
-    .sort((left, right) => left.localeCompare(right))
-
-  return { byOperatorId, unresolvedOverrideOperatorIds }
 }

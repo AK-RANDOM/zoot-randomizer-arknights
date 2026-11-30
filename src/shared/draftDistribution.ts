@@ -138,7 +138,9 @@ function validateCustomBuckets(buckets: readonly DraftProbabilityBucket[]): void
     }
   }
   if (!hasPositive) {
-    throw new Error('Draft custom distribution requires at least one non-empty positive-weight bucket.')
+    throw new Error(
+      'Draft custom distribution requires at least one non-empty positive-weight bucket.',
+    )
   }
 }
 
@@ -169,8 +171,7 @@ export function pullDraftCandidate(
   }
 
   const generatedCandidateCount = state.generatedCandidateCount ?? 0
-  const actualFiveStarGeneratedInFirstTen =
-    state.actualFiveStarGeneratedInFirstTen ?? false
+  const actualFiveStarGeneratedInFirstTen = state.actualFiveStarGeneratedInFirstTen ?? false
   const forceActualFiveStar =
     distribution.type === 'arknights' &&
     distribution.firstTenActualFiveStarGuarantee === true &&
@@ -194,7 +195,9 @@ export function pullDraftCandidate(
             validateCustomBuckets(distribution.buckets)
             return distribution.buckets.map((bucket) => ({
               ...bucket,
-              candidates: candidates.filter((operator) => bucket.rarities.includes(operator.rarity)),
+              candidates: candidates.filter((operator) =>
+                bucket.rarities.includes(operator.rarity),
+              ),
             }))
           })()
 
@@ -227,32 +230,4 @@ export function pullDraftCandidate(
         (generatedCandidateCount < 10 && operator.rarity === 5),
     },
   }
-}
-
-export function generateDraftDistributionCandidates(
-  candidates: readonly Operator[],
-  count: number,
-  distribution: DraftPullDistribution,
-  state: DraftPullState,
-  random: () => number,
-): { operators: Operator[]; state: DraftPullState } {
-  if (!Number.isInteger(count) || count < 0) {
-    throw new Error('Draft candidate count must be a non-negative integer.')
-  }
-  if (candidates.length < count) {
-    throw new Error(`Cannot generate ${count} candidates from a pool of ${candidates.length}.`)
-  }
-  const remaining = [...candidates]
-  const operators: Operator[] = []
-  let nextState = state
-  for (let index = 0; index < count; index += 1) {
-    const pulled = pullDraftCandidate(remaining, distribution, nextState, random)
-    operators.push(pulled.operator)
-    nextState = pulled.state
-    remaining.splice(
-      remaining.findIndex((operator) => operator.id === pulled.operator.id),
-      1,
-    )
-  }
-  return { operators, state: nextState }
 }

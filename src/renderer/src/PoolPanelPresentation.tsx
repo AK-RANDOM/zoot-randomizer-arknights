@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { promotionAvatarId } from '../../shared/portraits'
+import useTouchCardActions from './useTouchCardActions'
+import { useEffect, useState } from 'react'
 import { operatorClasses, type Operator } from '../../shared/operator'
 import { releaseGroupLabel } from '../../shared/releaseBounds'
 import type { ImportedArknightsAccount } from '../../shared/arknightsAccount'
@@ -30,14 +32,10 @@ function PoolAvatar({ operator, choice, randomSeed, accountAppearance, metadataR
           ? window.desktop.getOperatorAvatarAsset(skin.avatarId)
           : window.desktop.getOperatorSkinAvatar(operator.id, skinId)
     } else {
-      const arts = operator.defaultArts ?? []
-      const art =
-        resolved === 'e2'
-          ? (arts.find((candidate) => candidate.phase === 2) ?? arts.at(-1))
-          : (arts.find((candidate) => candidate.phase === 0) ?? arts[0])
       const promotionArt = resolved === 'e2' ? 'e2' : 'e1'
-      request = art?.avatarId
-        ? window.desktop.getOperatorAvatarAsset(art.avatarId)
+      const avatarId = promotionAvatarId(operator, promotionArt)
+      request = avatarId
+        ? window.desktop.getOperatorAvatarAsset(avatarId)
         : window.desktop.getOperatorPromotionAvatar(operator.id, promotionArt)
     }
     void request
@@ -77,11 +75,6 @@ function mainFactionLabel(operator, dataset) {
   if (labels.length === 0) return 'Unaffiliated'
   if (labels.length === 1) return labels[0]
   return `${labels[0]} (${labels.at(-1)})`
-}
-function operatorRaceLabel(operator, raceLabels) {
-  const raceIds = operator.raceIds ?? []
-  if (raceIds.length === 0) return raceLabels?.['race:unavailable'] ?? 'Unavailable'
-  return raceIds.map((id) => raceLabels?.[id] ?? id).join(', ')
 }
 function accountStateLabel(operator, importedAccount: ImportedArknightsAccount | null | undefined) {
   if (!importedAccount) return 'Not Owned'
@@ -161,12 +154,7 @@ function expandAllPoolGroups() {
 }
 function OperatorEntry({
   operator,
-  factionLabel,
-  raceLabel,
-  classLabel,
   included,
-  presentation,
-  showName,
   appearanceChoice,
   appearanceRandomSeed,
   accountAppearance,
@@ -175,20 +163,7 @@ function OperatorEntry({
   onToggle,
   onAppearance,
 }) {
-  const entryRef = useRef<HTMLDivElement>(null)
-  const touchPointer = useRef(false)
-  const [touchActionsOpen, setTouchActionsOpen] = useState(false)
-
-  useEffect(() => {
-    if (!touchActionsOpen) return
-    const dismissOutsideEntry = (event: PointerEvent): void => {
-      if (event.target instanceof Node && !entryRef.current?.contains(event.target)) {
-        setTouchActionsOpen(false)
-      }
-    }
-    document.addEventListener('pointerdown', dismissOutsideEntry)
-    return () => document.removeEventListener('pointerdown', dismissOutsideEntry)
-  }, [touchActionsOpen])
+  const { ref: entryRef, handlers: touchActions } = useTouchCardActions<HTMLDivElement>()
 
   const stateLabel = included ? 'Included' : 'Excluded'
   const commonProps = {
@@ -208,76 +183,14 @@ function OperatorEntry({
       metadataRegion={metadataRegion}
     />
   )
-  let entry
-  if (presentation === 'imageGrid') {
-    entry = (
+  return (
+    <div ref={entryRef} className="pool-entry-shell pool-entry-shell--imageGrid" {...touchActions}>
       <button
         {...commonProps}
         className={`pool-entry pool-entry--image mini-operator-card-host${included ? '' : ' is-excluded'}`}
       >
-        <MiniOperatorCard operator={operator} artwork={avatar} showName={showName} />
+        <MiniOperatorCard operator={operator} artwork={avatar} />
       </button>
-    )
-  } else if (presentation === 'compactCard') {
-    entry = (
-      <button
-        {...commonProps}
-        className={`pool-entry pool-entry--compact${included ? '' : ' is-excluded'}`}
-      >
-        {avatar}
-        <span className="pool-entry-copy">
-          <strong>{operator.name}</strong>
-        </span>
-        <span className="pool-entry-status">{stateLabel}</span>
-      </button>
-    )
-  } else if (presentation === 'simpleList') {
-    entry = (
-      <button
-        {...commonProps}
-        className={`pool-entry pool-entry--list${included ? '' : ' is-excluded'}`}
-      >
-        {avatar}
-        <strong>{operator.name}</strong>
-        <span className="pool-entry-status">{stateLabel}</span>
-      </button>
-    )
-  } else {
-    entry = (
-      <button
-        {...commonProps}
-        className={`pool-entry pool-entry--detailed${included ? '' : ' is-excluded'}`}
-      >
-        {avatar}
-        <span className="pool-entry-copy">
-          <strong>{operator.name}</strong>
-          <small>
-            {operator.rarity}★ · {classLabel} · {operator.subclass.name}
-          </small>
-          <small>Main faction: {factionLabel}</small>
-          <small>Race: {raceLabel}</small>
-        </span>
-        <span className="pool-entry-status">{stateLabel}</span>
-      </button>
-    )
-  }
-  return (
-    <div
-      ref={entryRef}
-      className={`pool-entry-shell pool-entry-shell--${presentation}`}
-      data-touch-actions-open={touchActionsOpen || undefined}
-      onPointerDownCapture={(event) => {
-        touchPointer.current = event.pointerType === 'touch'
-      }}
-      onClickCapture={(event) => {
-        if (event.detail === 0 || !touchPointer.current || touchActionsOpen) return
-        // Suppress the revealing tap even if synthesized hover targets an action.
-        event.preventDefault()
-        event.stopPropagation()
-        setTouchActionsOpen(true)
-      }}
-    >
-      {entry}
       <div className="pool-card-actions">
         <button
           type="button"
@@ -308,8 +221,6 @@ export {
   comparePoolGroups,
   comparePoolOperators,
   expandAllPoolGroups,
-  mainFactionLabel,
   OperatorEntry,
-  operatorRaceLabel,
   groupLabel,
 }

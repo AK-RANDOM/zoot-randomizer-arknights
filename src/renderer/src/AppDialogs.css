@@ -12,3 +12,58 @@
   white-space: pre-line;
   line-height: 1.5;
 }
+
+.confirmation-dialog {
+  width: min(480px, 100%);
+  padding: 18px;
+  border: 1px solid var(--theme-line, #4b4b51);
+  border-radius: 8px;
+  background: var(--theme-panel, #171719);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.confirmation-dialog p {
+  color: #b8b8bd;
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.confirmation-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0;
+  color: #9e9ea4;
+  font-size: 0.73rem;
+}
+
+.confirmation-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--app-accent);
+}
+
+.confirmation-actions {
+  justify-content: flex-end;
+}
+
+.preset-name-dialog {
+  display: grid;
+  gap: 14px;
+}
+
+.preset-name-dialog-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--theme-line, #3d3d43);
+  border-radius: 4px;
+  color: var(--theme-text, #f2f2f2);
+  background: var(--theme-control, #0e0e10);
+  outline: none;
+}
+
+.preset-name-dialog-input:focus {
+  border-color: var(--app-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-accent) 25%, transparent);
+}

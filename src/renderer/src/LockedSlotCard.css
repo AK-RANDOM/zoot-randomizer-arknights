@@ -9,7 +9,7 @@
   border: 0;
   border-radius: 4px;
   color: inherit;
-  background: var(--slot-constraint-gradient, linear-gradient(135deg, #66666e, #66666e));
+  background: transparent;
   text-align: inherit;
   appearance: none;
 }
@@ -41,12 +41,6 @@
   position: relative;
   align-items: center;
   justify-content: center;
-}
-.slot-config-card.is-constrained .slot-config-summary {
-  width: 100%;
-  margin: 0;
-  place-items: center;
-  text-align: center;
 }
 .danger-button {
   min-height: 34px;
@@ -116,4 +110,8 @@
 .standard-slot-action-card:focus-within .standard-slot-actions-overlay {
   opacity: 1;
   pointer-events: auto;
+}
+
+.slot-locked-card .operator-card::after {
+  background: var(--slot-rarity-strip, var(--rarity-border-color));
 }

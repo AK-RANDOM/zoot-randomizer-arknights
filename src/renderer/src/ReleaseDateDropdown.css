@@ -41,8 +41,8 @@
   max-height: 360px;
   overflow: auto;
   padding: 4px;
-  border: 1px solid #3b3b41;
-  background: #111113;
+  border: 1px solid var(--theme-line, #3b3b41);
+  background: var(--theme-inset, #111113);
   box-shadow: 0 8px 24px #0009;
 }
 .release-date-options button {

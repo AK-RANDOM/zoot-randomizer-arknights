@@ -650,17 +650,6 @@ export function saveOperatorArtwork(operatorArtwork: PromotionArt): void {
   updateNormalizedSections(() => ({ operatorArtwork: operatorArtwork === 'e1' ? 'e1' : 'e2' }))
 }
 
-export function loadDraftActionConfirmations(): boolean {
-  return readRendererPersistence().confirmDraftActions
-}
-
-export function saveDraftActionConfirmations(confirmDraftActions: boolean): void {
-  updateNormalizedSections(() => ({
-    confirmDraftActions: confirmDraftActions !== false,
-    draftConfirmationMode: confirmDraftActions ? 'action' : 'never',
-  }))
-}
-
 export function loadRulebookLibraryEntries(): RulebookLibraryEntry[] {
   return readRendererPersistence().rulebookLibrary.map((entry) => cloneJson(entry))
 }

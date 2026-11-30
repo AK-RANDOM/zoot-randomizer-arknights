@@ -50,16 +50,15 @@ describe('Draft execution polish', () => {
     expect(draftConfirmationCopy({ type: 'finalize-draft' }).confirmLabel).toBe('Finalize')
   })
 
-  it('shows Draft History only after completion and keeps locked frames at one 3px layer', () => {
+  it('shows Draft History only after completion and keeps locked frames owned by their wrapper', () => {
     const view = read('./DraftSessionView.tsx')
     const lockedCss = read('./LockedSlotCard.css')
-    const themeCss = read('./RendererTheme.css')
 
     expect(view).toContain("state?.status === 'complete'")
     expect(view).toContain('<DraftHistoryTable state={state} operatorById={operatorById} />')
     expect(lockedCss).toContain('padding: 0;')
-    expect(themeCss).toContain('.squad-grid .slot-locked-card .operator-card--portrait {')
-    expect(themeCss).toContain('border: 0;')
+    expect(lockedCss).toContain('.slot-locked-card .operator-card {')
+    expect(lockedCss).toContain('border: 0;')
   })
 
   it('removes verbose Rulebook/session detail from the execution view', () => {

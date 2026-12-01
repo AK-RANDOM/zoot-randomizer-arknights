@@ -103,10 +103,6 @@
   text-decoration: none;
 }
 
-.options-heading {
-  margin-bottom: 24px;
-}
-
 .option-setting {
   display: grid;
   grid-template-columns: minmax(220px, 0.75fr) minmax(320px, 1.25fr);

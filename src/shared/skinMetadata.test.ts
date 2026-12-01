@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Operator, OperatorDataset } from './operator'
-import {
-  applySkinMetadata,
-  operatorDatasetNeedsSkinMetadataRefresh,
-  skinDisplayName,
-} from './skinMetadata'
+import { applySkinMetadata, skinDisplayName } from './skinMetadata'
 
 function operator(id: string, name: string, rarity: Operator['rarity'] = 6): Operator {
   return {
@@ -207,20 +203,5 @@ describe('skin metadata', () => {
     expect(caster.skins?.some((skin) => skin.id.includes('amiya3@sale'))).toBe(false)
     expect(result.skinMetadataVersion).toBe(5)
     expect(skinDisplayName(bagpipe.skins![0], 'en')).toBe('Earlier')
-  })
-
-  it('forces v4 cosmetic metadata caches to regenerate under v5', () => {
-    expect(
-      operatorDatasetNeedsSkinMetadataRefresh({
-        ...dataset,
-        skinMetadataVersion: 4,
-      }),
-    ).toBe(true)
-    expect(
-      operatorDatasetNeedsSkinMetadataRefresh({
-        ...dataset,
-        skinMetadataVersion: 5,
-      }),
-    ).toBe(false)
   })
 })

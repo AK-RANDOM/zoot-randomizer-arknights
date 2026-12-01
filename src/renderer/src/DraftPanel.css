@@ -73,8 +73,7 @@
   line-height: 1.2;
 }
 
-.draft-status-new,
-.draft-status-abandon {
+.draft-status-new {
   white-space: nowrap;
 }
 
@@ -126,12 +125,6 @@
   line-height: 1.55;
 }
 
-.draft-candidate-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .draft-roster-heading {
   display: flex;
   align-items: end;
@@ -162,15 +155,6 @@
 
 .draft-candidate-card .operator-card {
   aspect-ratio: 3 / 4;
-}
-
-.draft-candidate-card--compact {
-  overflow: visible;
-  background: transparent;
-}
-
-.draft-candidate-card--compact .operator-card {
-  border-radius: 6px;
 }
 
 .draft-operator-price {

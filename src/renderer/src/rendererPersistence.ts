@@ -650,26 +650,6 @@ export function saveOperatorArtwork(operatorArtwork: PromotionArt): void {
   updateNormalizedSections(() => ({ operatorArtwork: operatorArtwork === 'e1' ? 'e1' : 'e2' }))
 }
 
-export function loadRulebookLibraryEntries(): RulebookLibraryEntry[] {
-  return readRendererPersistence().rulebookLibrary.map((entry) => cloneJson(entry))
-}
-
-export function saveRulebookLibraryEntries(entries: readonly RulebookLibraryEntry[]): void {
-  updateNormalizedSections(() => ({
-    rulebookLibrary: normalizeRulebookEntries(entries),
-  }))
-}
-
-export function loadDraftPricingProfiles(): DraftPricingProfile[] {
-  return readRendererPersistence().pricingProfiles.map((profile) => cloneJson(profile))
-}
-
-export function saveDraftPricingProfiles(profiles: readonly DraftPricingProfile[]): void {
-  updateNormalizedSections(() => ({
-    pricingProfiles: normalizePricingProfiles(profiles),
-  }))
-}
-
 export function loadDraftConfirmationMode(): DraftConfirmationMode {
   return readRendererPersistence().draftConfirmationMode
 }

@@ -90,7 +90,6 @@
 }
 
 .arknights-account__auth,
-.arknights-account__status,
 .arknights-account__warnings {
   display: grid;
   gap: 12px;
@@ -130,11 +129,6 @@
 .arknights-account .field input {
   width: 100%;
   box-sizing: border-box;
-}
-
-.arknights-account__status {
-  color: var(--theme-muted, #aaa39a);
-  font-size: 0.76rem;
 }
 
 .arknights-account__warnings {

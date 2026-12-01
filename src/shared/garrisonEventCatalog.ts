@@ -159,23 +159,6 @@ function isSideEvent(activityId: string, activity: GameActivity, zone: GameZone)
   )
 }
 
-/**
- * Expose the dominant numbered operation prefix for catalog diagnostics.
- * The actual rerun deduplication uses canonical IDs, map-zone identity,
- * names, and shared stage codes; a prefix on its own is not sufficient.
- */
-export function garrisonSideStoryStageFamily(event: GarrisonEvent): string | null {
-  const counts = new Map<string, number>()
-  for (const code of event.stages.standard) {
-    const match = /^([A-Z][A-Z0-9]{0,7})-\d+$/i.exec(code.trim())
-    if (!match) continue
-    const family = match[1].toUpperCase()
-    counts.set(family, (counts.get(family) ?? 0) + 1)
-  }
-  const winner = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
-  return winner && winner[1] >= 2 ? winner[0] : null
-}
-
 const validReleaseTime = (time: number | undefined): number | null =>
   typeof time === 'number' && Number.isFinite(time) && time > 0 ? time : null
 

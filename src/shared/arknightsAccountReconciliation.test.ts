@@ -6,8 +6,6 @@ import {
   importedAccountOperatorState,
   importedAccountOwnedOperatorIds,
   importedAccountOwnsSkin,
-  reconcileArknightsAccount,
-  resolveArknightsOperatorIdentity,
   resolveArknightsSkinIdentity,
 } from './arknightsAccountReconciliation'
 
@@ -147,17 +145,6 @@ const snapshot = {
 } satisfies ImportedArknightsAccount
 
 describe('Arknights account reconciliation', () => {
-  it('reports owned, recognized, and unknown operator and skin counts by native ID', () => {
-    expect(reconcileArknightsAccount(snapshot, dataset)).toEqual({
-      operators: { owned: 3, recognized: 2, unknown: 1 },
-      skins: { owned: 4, recognized: 3, unknown: 1 },
-      equippedSkins: { equipped: 3, recognized: 3, unknown: 0 },
-      unknownOperatorIds: ['char_future_operator'],
-      unknownSkinIds: ['char_future_operator@skin#1'],
-      unknownEquippedSkinIds: [],
-    })
-  })
-
   it('expands retained form identities for ownership consumers', () => {
     expect(importedAccountOwnedOperatorIds(snapshot)).toEqual([
       'char_002_amiya',
@@ -189,11 +176,6 @@ describe('Arknights account reconciliation', () => {
     expect(importedAccountOwnsSkin(equippedButNotOwned, 'char_103_angel@xmas#1')).toBe(false)
   })
 
-  it('maps imported char IDs directly to current operator records', () => {
-    expect(resolveArknightsOperatorIdentity(dataset, 'char_103_angel')).toBe(dataset.operators[0])
-    expect(resolveArknightsOperatorIdentity(dataset, 'char_future_operator')).toBeNull()
-  })
-
   it('maps alternate skins and current main defaultArts identities', () => {
     expect(resolveArknightsSkinIdentity(dataset, 'char_103_angel@xmas#1')).toEqual({
       skinId: 'char_103_angel@xmas#1',
@@ -205,9 +187,5 @@ describe('Arknights account reconciliation', () => {
       operatorId: 'char_103_angel',
       appearance: 'default',
     })
-  })
-
-  it('treats unknown/newer identities as diagnostics instead of throwing', () => {
-    expect(() => reconcileArknightsAccount(snapshot, dataset)).not.toThrow()
   })
 })

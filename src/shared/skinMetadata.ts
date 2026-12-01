@@ -220,10 +220,6 @@ export function skinDisplayName(skin: OperatorSkin, locale: GameLocale): string 
   return skin.names[locale] ?? skin.names.en ?? skin.names.cn ?? skin.id
 }
 
-export function operatorDatasetNeedsSkinMetadataRefresh(dataset: OperatorDataset): boolean {
-  return dataset.skinMetadataVersion !== OPERATOR_SKIN_METADATA_VERSION
-}
-
 /** EN names are populated only for skins present in the EN skin table. */
 export function skinAvailableInRegion(skin: OperatorSkin, region: ReleaseServer): boolean {
   return region === 'cn' || skin.isDefault === true || Boolean(skin.names.en?.trim())

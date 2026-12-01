@@ -47,19 +47,6 @@
 .is-opening__difficulty {
   flex: 1 1 310px;
 }
-.is-opening .is-opening__inline-field {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 8px;
-}
-.is-opening__inline-field > span {
-  flex-shrink: 0;
-  font-size: 0.65rem;
-}
-.is-opening__inline-field select {
-  flex: 1;
-}
 .is-opening .field {
   min-width: 0;
 }
@@ -270,12 +257,6 @@
   grid-auto-flow: row;
   align-items: start;
   gap: 10px;
-}
-.is-opening__slot-column {
-  min-width: 0;
-}
-.is-opening__slot-choice {
-  margin-bottom: 8px;
 }
 .is-opening__voucher-card.slot-config-card {
   position: relative;

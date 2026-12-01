@@ -175,10 +175,8 @@
     .release-date-dropdown summary,
     .current-constraint-summary-content > .constraint-summary-chips > span,
     .current-constraint-summary .constraint-summary-chip,
-    .compact-number input,
     .draft-rulebook-select,
-    .secondary-button,
-    .artwork-choice
+    .secondary-button
   ) {
   color: #edf4fa;
   border-color: var(--line);
@@ -244,8 +242,7 @@
     .secondary-button:hover:not(:disabled),
     .bound-pill:hover:not(:disabled),
     .criteria-chip:hover:not(:disabled),
-    .quick-select:hover:not(:disabled),
-    .artwork-choice:hover:not(:disabled)
+    .quick-select:hover:not(:disabled)
   ) {
   border-color: var(--app-accent-selected-border);
   background: #24343b;
@@ -255,16 +252,8 @@
   :is(
     .main-tabs button.is-active,
     [data-theme='stronghold'] .criteria-chip.is-selected,
-    .main-tabs button.is-active,
     [data-theme='stronghold'] .quick-select.is-selected,
-    .main-tabs button.is-active,
-    [data-theme='stronghold'] .artwork-choice.is-selected,
-    .squad-mode-tabs button.is-active,
-    [data-theme='stronghold'] .criteria-chip.is-selected,
-    .squad-mode-tabs button.is-active,
-    [data-theme='stronghold'] .quick-select.is-selected,
-    .squad-mode-tabs button.is-active,
-    [data-theme='stronghold'] .artwork-choice.is-selected
+    .squad-mode-tabs button.is-active
   ) {
   color: var(--app-accent);
   border-color: var(--app-accent);
@@ -335,8 +324,7 @@
   background-color: var(--stronghold-inset);
 }
 
-[data-theme='stronghold']
-  :is(.field small, .option-setting__copy p, .artwork-choice small, .draft-status-rulebook span) {
+[data-theme='stronghold'] :is(.field small, .option-setting__copy p) {
   color: var(--stronghold-muted);
 }
 

@@ -115,10 +115,6 @@ body {
   margin-bottom: 0;
 }
 
-.settings-panel {
-  margin-top: 0;
-}
-
 .section-heading {
   display: flex;
   align-items: center;
@@ -222,11 +218,6 @@ body {
     0 2px 3px rgba(0, 0, 0, 0.9);
 }
 
-.collapsed-validation {
-  color: #ff9fa7;
-  font-size: 0.76rem;
-}
-
 .field {
   display: grid;
   gap: 6px;
@@ -238,8 +229,7 @@ body {
 }
 
 .field input,
-.field select,
-.compact-number input {
+.field select {
   height: 36px;
   border: 1px solid #3a3a40;
   border-radius: 4px;
@@ -259,15 +249,9 @@ body {
 }
 
 .field input:focus,
-.field select:focus,
-.compact-number input:focus {
+.field select:focus {
   border-color: var(--app-accent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--app-accent) 25%, transparent);
-}
-
-.field .date-input {
-  width: 100%;
-  min-width: 145px;
 }
 
 .toggle-field {
@@ -283,12 +267,6 @@ body {
   width: 17px;
   height: 17px;
   accent-color: var(--app-accent);
-}
-
-.limits-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-  gap: 14px;
 }
 
 .constraint-group {
@@ -308,45 +286,8 @@ body {
   letter-spacing: 0.07em;
 }
 
-.constraint-grid-header,
-.constraint-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 12px;
-}
-
-.constraint-row {
-  display: grid;
-  grid-template-columns: minmax(76px, 1fr) 56px 56px;
-  align-items: center;
-  gap: 6px;
-}
-
 .constraint-columns span:not(:first-child) {
   text-align: center;
-}
-
-.constraint-row {
-  min-height: 42px;
-  padding: 4px;
-  border-top: 1px solid #27272b;
-}
-
-.rarity-entry {
-  letter-spacing: 0.02em;
-}
-
-.class-filter-entry {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-
-.class-filter-entry > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .filter-class-icon {
@@ -360,28 +301,9 @@ body {
   height: 25px;
 }
 
-.compact-number input {
-  width: 100%;
-  padding: 0 6px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.filter-detail-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-  gap: 14px;
-  margin-top: 14px;
-}
-
 .detail-group .field input,
 .detail-group .field select {
   width: 100%;
-}
-
-.special-toggle {
-  align-self: end;
-  min-height: 36px;
 }
 
 .filter-note {
@@ -389,19 +311,6 @@ body {
   color: #77777e;
   font-size: 0.72rem;
   line-height: 1.45;
-}
-
-.validation-message {
-  margin: 14px 0 0;
-  padding: 10px 12px;
-  border-radius: 4px;
-  font-size: 0.82rem;
-}
-
-.validation-message {
-  border: 1px solid #573033;
-  color: #ffb2b7;
-  background: #241315;
 }
 
 .sr-only {
@@ -419,13 +328,6 @@ body {
 @media (max-width: 960px) {
   .squad-grid {
     grid-template-rows: repeat(2, 170px);
-  }
-}
-
-@media (max-width: 960px) {
-  .limits-layout,
-  .filter-detail-layout {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -451,15 +353,5 @@ body {
   }
   .section-actions {
     justify-content: flex-start;
-  }
-  .constraint-grid,
-  .constraint-grid-header {
-    grid-template-columns: 1fr;
-  }
-  .constraint-grid-header > :nth-child(2) {
-    display: none;
-  }
-  .constraint-row {
-    grid-template-columns: minmax(92px, 1fr) 62px 62px;
   }
 }

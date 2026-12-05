@@ -6,6 +6,7 @@ export interface GarrisonDispatchRequest {
   stageName: string
   excludedOperatorIds: readonly string[]
   onConfirm: (operatorIds: readonly string[]) => boolean
+  onCancel?: () => void
 }
 
 export interface GarrisonDispatchControls {

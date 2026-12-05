@@ -7,6 +7,7 @@ import {
 } from '../../shared/garrison'
 import OperatorSelector, { type OperatorSelectorOption } from './OperatorSelector'
 import { DraftEmptySlotFrame, DraftRosterAvatar } from './DraftSquadGrid'
+import GarrisonActionIcon from './GarrisonActionIcon'
 
 const PRIMARY_SLOT_COUNT = GARRISON_STAGE_CAPACITY - 1
 
@@ -27,6 +28,7 @@ export default function GarrisonStageEditor({
   onChange,
   onCancel,
   onConfirm,
+  onGenerate,
 }: {
   mode: StageEditorMode
   stage: GarrisonStage
@@ -38,6 +40,7 @@ export default function GarrisonStageEditor({
   onChange: (stage: GarrisonStage) => void
   onCancel: () => void
   onConfirm: () => void
+  onGenerate: () => void
 }): React.JSX.Element {
   const [editingSlotIndex, setEditingSlotIndex] = useState<number | null>(null)
   const operatorById = useMemo(
@@ -221,11 +224,49 @@ export default function GarrisonStageEditor({
               {rosterSlot(PRIMARY_SLOT_COUNT)}
             </div>
             <div className="garrison-stage-editor-actions" aria-label="Stage editor actions">
-              <button type="button" className="secondary-button" onClick={onCancel}>
-                Cancel
+              <button
+                type="button"
+                className="danger-button"
+                aria-label="Clear squad"
+                title="Clear squad"
+                disabled={stage.operatorIds.length === 0}
+                onClick={() => {
+                  setEditingSlotIndex(null)
+                  onChange({ ...stage, operatorIds: [] })
+                }}
+              >
+                <GarrisonActionIcon action="clear" />
+                <span className="garrison-stage-editor-action-label">Clear</span>
               </button>
-              <button type="button" className="randomize-button" onClick={onConfirm}>
-                Confirm Squad
+              <button
+                type="button"
+                className="secondary-button"
+                aria-label="Random squad"
+                title="Generate squad · Standard / Draft"
+                onClick={onGenerate}
+              >
+                <GarrisonActionIcon action="generate" />
+                <span className="garrison-stage-editor-action-label">Random</span>
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                aria-label="Cancel squad edits"
+                title="Cancel"
+                onClick={onCancel}
+              >
+                <GarrisonActionIcon action="cancel" />
+                <span className="garrison-stage-editor-action-label">Cancel</span>
+              </button>
+              <button
+                type="button"
+                className="randomize-button"
+                aria-label="Confirm squad"
+                title="Confirm squad"
+                onClick={onConfirm}
+              >
+                <GarrisonActionIcon action="confirm" />
+                <span className="garrison-stage-editor-action-label">Confirm</span>
               </button>
             </div>
           </div>

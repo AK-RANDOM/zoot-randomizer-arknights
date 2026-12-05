@@ -131,13 +131,29 @@
   display: grid;
   grid-row: 2;
   grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   min-width: 0;
 }
 .garrison-stage-editor-actions button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
   width: 100%;
   min-width: 0;
   padding-inline: 4px;
+  min-height: 0;
+  padding-block: 4px;
+}
+
+.garrison-stage-editor-action-label {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+:root[data-compact-cards='true'] .garrison-stage-editor-action-label {
+  display: none;
 }
 .garrison-unresolved-slot {
   overflow: hidden;
@@ -298,7 +314,7 @@
   .garrison-stage-editor-actions {
     grid-row: 1;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: 1fr;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 760px) {
@@ -627,6 +643,23 @@
 
 .garrison-squad-methods + .confirmation-actions {
   margin-top: 16px;
+}
+
+@media (min-width: 761px) and (max-width: 960px) {
+  .garrison-stage-editor .draft-squad-grid,
+  .garrison-stage-editor .draft-squad-capacity-column {
+    /* Four 147px cards plus three 9px gaps match the desktop card limit. */
+    width: min(100%, 615px);
+  }
+
+  .garrison-stage-editor .draft-squad-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  .garrison-stage-editor .draft-squad-capacity-column {
+    grid-template-columns: repeat(2, minmax(0, calc((100% - 27px) / 4)));
+  }
 }
 
 @media (max-width: 960px) {

@@ -1,3 +1,4 @@
+import GarrisonActionIcon from './GarrisonActionIcon'
 import ClearSquadButton from './ClearSquadButton'
 import DispatchSetupPanel from './DispatchSetupPanel'
 import { useAppDialogs } from './AppDialogs'
@@ -46,65 +47,6 @@ import TextInputDialog from './TextInputDialog'
 import { loadSavedGarrisons, saveSavedGarrisons } from './rendererPersistence'
 
 type NameDialogMode = 'new' | 'save' | 'duplicate' | 'rename'
-function GarrisonActionIcon({
-  action,
-}: {
-  action: 'new' | 'duplicate' | 'rename' | 'delete' | 'generate' | 'clear'
-}): React.JSX.Element {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {action === 'new' && (
-        <>
-          <rect x="4" y="4" width="16" height="16" rx="2" />
-          <path d="M12 8v8M8 12h8" />
-        </>
-      )}
-      {action === 'duplicate' && (
-        <>
-          <rect x="8" y="8" width="12" height="12" rx="2" />
-          <path d="M16 8V4H4v12h4" />
-        </>
-      )}
-      {action === 'rename' && (
-        <>
-          <path d="m15 4 5 5M4 20l5-1L21 7l-5-5L4 14z" />
-        </>
-      )}
-      {action === 'delete' && (
-        <>
-          <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
-        </>
-      )}
-      {action === 'generate' && (
-        <>
-          <rect x="3" y="3" width="18" height="18" rx="3" />
-          <circle cx="8" cy="8" r="1" fill="currentColor" stroke="none" />
-          <circle cx="16" cy="8" r="1" fill="currentColor" stroke="none" />
-          <circle cx="12" cy="12" r="1" fill="currentColor" stroke="none" />
-          <circle cx="8" cy="16" r="1" fill="currentColor" stroke="none" />
-          <circle cx="16" cy="16" r="1" fill="currentColor" stroke="none" />
-        </>
-      )}
-      {action === 'clear' && (
-        <>
-          <path d="m16 3 5 5-11 13H5l-3-3L16 3Z" />
-          <path d="m8 11 7 7M10 21h11" />
-        </>
-      )}
-    </svg>
-  )
-}
-
 type StageEditorState = {
   mode: 'new' | 'existing'
   stage: GarrisonStage
@@ -540,13 +482,15 @@ export default memo(function GarrisonSquadFeature({
   }
 
   const generateStage = (stage: GarrisonStage): void => {
-    if (stageEditor || conflictDraft) return
-    setSquadMethod({
-      mode: 'existing',
-      stage: cloneGarrisonStage(stage),
-      undo: null,
-      redo: null,
-    })
+    if (conflictDraft || (stageEditor && stageEditor.stage.id !== stage.id)) return
+    setSquadMethod(
+      stageEditor ?? {
+        mode: 'existing',
+        stage: cloneGarrisonStage(stage),
+        undo: null,
+        redo: null,
+      },
+    )
   }
 
   const selectSquadMethod = (method: 'manual' | 'standard' | 'draft'): void => {
@@ -559,10 +503,12 @@ export default memo(function GarrisonSquadFeature({
     }
     const excludedOperatorIds = garrisonDispatchExclusions(working, pending.stage.id)
     const eligibleIds = new Set(eligibleOperators.map((operator) => operator.id))
+    setStageEditor(null)
     onDispatch({
       mode: method,
       stageName: pending.stage.name.trim() || 'Untitled Stage',
       excludedOperatorIds,
+      onCancel: stageEditor ? () => setStageEditor(pending) : undefined,
       onConfirm: (operatorIds) => {
         const normalized = normalizeGarrisonStageOperatorIds(operatorIds)
         if (
@@ -751,54 +697,31 @@ export default memo(function GarrisonSquadFeature({
     )
   }
 
-  const undoEdit = (): void => {
+  const restoreEdit = (direction: 'undo' | 'redo'): void => {
     if (conflictDraft) return
+    const opposite = direction === 'undo' ? 'redo' : 'undo'
+    const action = direction === 'undo' ? 'Undid' : 'Redid'
     if (stageEditor) {
-      if (!stageEditor.undo) return
+      if (!stageEditor[direction]) return
       setStageEditor((current) =>
-        current?.undo
+        current?.[direction]
           ? {
               ...current,
-              stage: cloneGarrisonStage(current.undo),
-              undo: null,
-              redo: cloneGarrisonStage(current.stage),
+              stage: cloneGarrisonStage(current[direction]),
+              [direction]: null,
+              [opposite]: cloneGarrisonStage(current.stage),
             }
           : current,
       )
-      onMessage('Undid the previous stage edit.')
+      onMessage(`${action} the previous stage edit.`)
       return
     }
-    if (!undoWorking) return
-    const previous = cloneGarrison(undoWorking)
-    setRedoWorking(cloneGarrison(working))
-    setUndoWorking(null)
-    setWorking(previous)
-    onMessage('Undid the previous Garrison edit.')
-  }
-
-  const redoEdit = (): void => {
-    if (conflictDraft) return
-    if (stageEditor) {
-      if (!stageEditor.redo) return
-      setStageEditor((current) =>
-        current?.redo
-          ? {
-              ...current,
-              stage: cloneGarrisonStage(current.redo),
-              undo: cloneGarrisonStage(current.stage),
-              redo: null,
-            }
-          : current,
-      )
-      onMessage('Redid the previous stage edit.')
-      return
-    }
-    if (!redoWorking) return
-    const next = cloneGarrison(redoWorking)
-    setUndoWorking(cloneGarrison(working))
-    setRedoWorking(null)
-    setWorking(next)
-    onMessage('Redid the previous Garrison edit.')
+    const snapshot = direction === 'undo' ? undoWorking : redoWorking
+    if (!snapshot) return
+    setUndoWorking(direction === 'undo' ? null : cloneGarrison(working))
+    setRedoWorking(direction === 'redo' ? null : cloneGarrison(working))
+    setWorking(cloneGarrison(snapshot))
+    onMessage(`${action} the previous Garrison edit.`)
   }
 
   const displayedStages =
@@ -1127,7 +1050,7 @@ export default memo(function GarrisonSquadFeature({
             type="button"
             className="secondary-button garrison-history-toggle"
             disabled={(!canUndo && !canRedo) || conflictDraft !== null}
-            onClick={canUndo ? undoEdit : redoEdit}
+            onClick={() => restoreEdit(canUndo ? 'undo' : 'redo')}
           >
             {canUndo ? 'Undo Edit' : 'Redo Edit'}
           </button>
@@ -1287,6 +1210,7 @@ export default memo(function GarrisonSquadFeature({
                       onChange={changeStageEditor}
                       onCancel={cancelStageEditor}
                       onConfirm={confirmStageEditor}
+                      onGenerate={() => generateStage(stageEditor.stage)}
                     />
                   </div>
                 )}
@@ -1308,7 +1232,7 @@ export default memo(function GarrisonSquadFeature({
       {squadMethod && (
         <GarrisonSquadMethodDialog
           stage={squadMethod.stage}
-          includeManual={squadMethod.mode === 'new'}
+          includeManual={squadMethod.mode === 'new' && stageEditor === null}
           onNameChange={(name) =>
             setSquadMethod({ ...squadMethod, stage: { ...squadMethod.stage, name } })
           }

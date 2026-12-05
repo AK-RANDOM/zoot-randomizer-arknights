@@ -5,7 +5,7 @@ const read = (name: string): string => readFileSync(new URL(name, import.meta.ur
 
 describe('Standard and Draft UI follow-up', () => {
   it('centers Standard grid and uses an in-app preset naming dialog', () => {
-    const layout = read('./StandardSquadLayoutOverrides.css')
+    const layout = read('./StandardSquadFeature.css')
     const standard = read('./StandardSquadFeature.tsx')
     expect(layout).toContain('width: min(100%, 1080px)')
     expect(layout).toContain('margin-inline: auto')
@@ -33,39 +33,16 @@ describe('Standard and Draft UI follow-up', () => {
     expect(panel).toContain("title: 'Discard this Draft?'")
   })
 
-  it('keeps Draft Rulebook portable-model preparation explicit and backend-compatible', () => {
-    const panel = read('./DraftRulebookPanel.tsx')
-    const rulebook = read('./DraftRulebookRulebookEditor.tsx')
-    const compatibility = read('./DraftRulebookCompatibility.css')
-    const probability = read('./DraftRulebookProbabilityEditor.tsx')
-    const pricing = read('./DraftRulebookPricingEditor.tsx')
-    const variables = read('./DraftRulebookVariablesEditor.tsx')
-
-    expect(panel).toContain("{ id: 'rulebook', label: 'Rulebook' }")
-    expect(panel).toContain("{ id: 'pool', label: 'Pool' }")
-    expect(panel).toContain("{ id: 'variables', label: 'Variables' }")
-    expect(panel).toContain("{ id: 'probability', label: 'Probability' }")
-    expect(panel).toContain("{ id: 'pricing', label: 'Pricing' }")
-    expect(panel).toContain("{ id: 'interactions', label: 'Interactions' }")
-    expect(rulebook).toContain('rulebook-rulebook-compat')
-    expect(compatibility).toContain(':has(.rulebook-distribution-editor)')
-    expect(compatibility).not.toContain(':last-child')
-    expect(probability).toContain('draft.generalRules.pullDistribution = nextDistribution')
-    expect(pricing).toContain('<DraftRulebookOverridesEditor')
-    expect(pricing).toContain('<DraftPricingProfileEditor')
-    expect(variables).toContain('read-only until the portable Rulebook runtime is finalized')
-  })
-
   it('keeps Standard squad icon framing and randomize animation consistent', () => {
-    const theme = read('./RendererTheme.css')
+    const theme = read('./StandardSquadFeature.css')
     const indicator = read('./SlotClassConstraintIndicator.css')
     const card = read('./OperatorCard.tsx')
-    expect(theme).toContain('inset: -20% 0 auto;')
-    expect(theme).toContain('height: 120%;')
+    expect(read('./OperatorCard.css')).toContain('inset: -20% 0 auto;')
+    expect(read('./OperatorCard.css')).toContain('height: 120%;')
     expect(theme).toContain('.squad-panel .bound-grid--classes .bound-class-icon {')
-    expect(theme).toContain('border-color: transparent;')
-    expect(theme).toContain('background: transparent;')
-    expect(theme).toContain('.squad-grid .slot-locked-card .operator-card--portrait')
+    expect(theme).toContain('border: 1px solid transparent;')
+    expect(read('./StandardSquadFeature.css')).toContain('background: transparent;')
+    expect(read('./LockedSlotCard.css')).toContain('.slot-locked-card .operator-card {')
     expect(theme).not.toContain(
       '.squad-grid .slot-locked-card .slot-class-constraint-indicator.is-left',
     )

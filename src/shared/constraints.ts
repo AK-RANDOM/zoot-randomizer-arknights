@@ -176,17 +176,6 @@ export function numericConstraintIsDefault(constraint: NumericConstraint | undef
   return resolved.min === 0 && resolved.max === 12
 }
 
-export function setNumericConstraintBound(
-  current: NumericConstraint | undefined,
-  field: keyof NumericConstraint,
-  value: number,
-): NumericConstraint {
-  const next = { ...resolveNumericConstraint(current), [field]: value }
-  if (field === 'min' && next.min > next.max) next.max = next.min
-  if (field === 'max' && next.max < next.min) next.min = next.max
-  return next
-}
-
 export function slotConstraintIsEmpty(constraint: SlotConstraint | undefined): boolean {
   return (
     !constraint ||

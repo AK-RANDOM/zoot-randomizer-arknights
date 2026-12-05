@@ -22,7 +22,7 @@ describe('Garrison event quick-add toolbar', () => {
     expect(code).toContain('Add Event')
     expect(code).toContain('garrison-stage-quickadd-spacer')
     expect(code).toContain("{canUndo ? 'Undo Edit' : 'Redo Edit'}")
-    expect(code).toContain('onClick={canUndo ? undoEdit : redoEdit}')
+    expect(code).toContain("onClick={() => restoreEdit(canUndo ? 'undo' : 'redo')}")
     expect(code).not.toContain('onClick={undoEdit}')
     expect(code).not.toContain('onClick={redoEdit}')
   })

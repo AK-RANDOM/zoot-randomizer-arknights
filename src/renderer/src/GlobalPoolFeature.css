@@ -19,9 +19,9 @@
   gap: 10px 12px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid #2f2f34;
+  border: 1px solid var(--theme-line, #2f2f34);
   border-radius: 5px;
-  background: #111113;
+  background: var(--theme-inset, #111113);
 }
 
 .release-bound-card h3 {
@@ -47,9 +47,9 @@
   gap: 12px;
   min-height: 58px;
   padding: 8px 9px;
-  border: 1px solid #303036;
+  border: 1px solid var(--theme-line, #303036);
   border-radius: 4px;
-  background: #0b0b0d;
+  background: var(--theme-inset, #0b0b0d);
 }
 
 .release-preview--empty {
@@ -169,7 +169,7 @@
 }
 
 .tree-toggle:hover {
-  color: #f5ad2f;
+  color: var(--app-accent-text);
   background: #222226;
 }
 
@@ -189,7 +189,7 @@
   width: 16px;
   height: 16px;
   margin: 0;
-  accent-color: #f5ad2f;
+  accent-color: var(--app-accent);
 }
 
 .source-tree-children {
@@ -222,8 +222,7 @@
   font-weight: 500;
 }
 
-.validation-box,
-.update-box {
+.validation-box {
   margin-top: 14px;
   padding: 10px 12px;
   border-radius: 4px;
@@ -239,15 +238,6 @@
 .validation-box ul {
   margin: 6px 0 0;
   padding-left: 18px;
-}
-
-.update-box {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  border: 1px solid #55441f;
-  background: #211b10;
 }
 
 .status-line {
@@ -324,9 +314,9 @@
   gap: 10px;
   align-items: end;
   padding: 10px 12px;
-  border: 1px solid #34343a;
+  border: 1px solid var(--theme-line, #34343a);
   border-radius: 4px;
-  background: #151517;
+  background: var(--theme-inset, #151517);
 }
 
 .account-progression-bound > strong {
@@ -345,4 +335,7 @@
   .account-progression-bound {
     grid-template-columns: 1fr;
   }
+}
+.operators-panel > .release-group + .operator-filter-layout {
+  margin-top: 1rem;
 }

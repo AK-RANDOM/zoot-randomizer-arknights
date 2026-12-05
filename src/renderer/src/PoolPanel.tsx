@@ -18,9 +18,7 @@ import {
   comparePoolGroups,
   comparePoolOperators,
   expandAllPoolGroups,
-  mainFactionLabel,
   OperatorEntry,
-  operatorRaceLabel,
   groupLabel,
 } from './PoolPanelPresentation'
 import './PoolPanel.css'
@@ -293,12 +291,7 @@ function PoolPanel({
                       <OperatorEntry
                         key={operator.id}
                         operator={operator}
-                        factionLabel={mainFactionLabel(operator, dataset)}
-                        raceLabel={operatorRaceLabel(operator, dataset.raceLabels)}
-                        classLabel={dataset.classLabels?.[operator.class] ?? operator.class}
                         included={!excludedIds.has(operator.id)}
-                        presentation="imageGrid"
-                        showName
                         metadataRegion={preferences.metadataRegion}
                         appearanceChoice={appearanceChoice}
                         appearanceRandomSeed={preferences.appearanceRandomSeed}
@@ -357,5 +350,4 @@ export {
   defaultArtChoice,
   PoolPanel as default,
   expandAllPoolGroups,
-  operatorRaceLabel,
 }

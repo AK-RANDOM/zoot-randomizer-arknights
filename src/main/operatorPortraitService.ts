@@ -3,9 +3,6 @@ import { portraitResolutionOrder } from '../shared/portraits'
 import { artworkAsset } from '../shared/artwork'
 import { getOperatorDataset } from './operatorDataService'
 import { operatorArtworkCache } from './operatorArtwork'
-export function clearPortraitMemoryCaches(): void {
-  operatorArtworkCache().clearMemory()
-}
 export async function getOperatorPortrait(
   operatorId: string,
   promotionArt: PromotionArt,

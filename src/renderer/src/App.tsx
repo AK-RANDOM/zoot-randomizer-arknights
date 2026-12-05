@@ -199,6 +199,7 @@ export default function App(): React.JSX.Element {
       }))
     )
       return
+    garrisonDispatch.request.onCancel?.()
     setGarrisonDispatch(null)
     setSquadMode('garrison')
     setError(null)
@@ -302,6 +303,7 @@ export default function App(): React.JSX.Element {
   const confirmInterimExit = (): void => {
     if (!pendingNavigation) return
     if (leavingGarrisonAttempt) {
+      garrisonDispatch?.request.onCancel?.()
       setGarrisonDispatch(null)
       setGarrisonDraftActive(false)
     } else if (leavingManualGarrison) {

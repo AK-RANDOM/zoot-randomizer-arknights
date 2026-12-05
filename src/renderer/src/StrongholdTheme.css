@@ -16,6 +16,13 @@
   --stronghold-inset: #151b21;
   --stronghold-control: #1d272e;
   --stronghold-muted: #a5b2bf;
+  --theme-text: #edf4fa;
+  --theme-muted: var(--stronghold-muted);
+  --theme-panel: var(--stronghold-panel);
+  --theme-inset: var(--stronghold-inset);
+  --theme-control: var(--stronghold-control);
+  --theme-line: var(--line);
+  --theme-selected: #193b37;
 }
 
 :root[data-theme='stronghold'] [data-rarity] {
@@ -24,14 +31,10 @@
 
 [data-theme='stronghold'] .panel {
   color: #edf4fa;
-  border-color: var(--line);
-  background: var(--stronghold-panel);
 }
 
 [data-theme='stronghold'] :is(.arknights-account__auth, .arknights-account__compact) {
   color: #edf4fa;
-  border-color: var(--line);
-  background: var(--stronghold-inset);
 }
 
 [data-theme='stronghold'] .arknights-account__operator-info {
@@ -44,54 +47,42 @@
 
 [data-theme='stronghold']
   :is(
-    .arknights-account__auth p,
     .arknights-account__account-copy small,
     .arknights-account__server,
-    .arknights-account__operator-info small,
-    .arknights-account__status
+    .arknights-account__operator-info small
   ) {
   color: var(--stronghold-muted);
 }
 
-[data-theme='stronghold'] .arknights-account__warnings {
-  background: var(--stronghold-inset);
-}
-
 [data-theme='stronghold'] .pool-appearance-dialog {
   color: #edf4fa;
-  border-color: var(--line);
-  background: var(--stronghold-panel);
 }
 
 [data-theme='stronghold']
-  :is(.pool-appearance-tile, .pool-appearance-random, .pool-appearance-account) {
-  border-color: var(--line);
-  background: var(--stronghold-control);
-}
-
-[data-theme='stronghold']
-  :is(.pool-appearance-tile, .pool-appearance-random, .pool-appearance-account):is(
-    :hover,
-    :focus-visible
+  :is(
+    .pool-appearance-tile:hover,
+    .pool-appearance-tile:focus-visible,
+    .pool-appearance-random:hover,
+    .pool-appearance-random:focus-visible,
+    .pool-appearance-account:hover,
+    .pool-appearance-account:focus-visible
   ) {
   border-color: var(--app-accent-selected-border);
   background: #24343b;
 }
 
 [data-theme='stronghold']
-  :is(.pool-appearance-tile, .pool-appearance-random, .pool-appearance-account).is-selected {
+  :is(.pool-appearance-tile.is-selected, .pool-appearance-random.is-selected) {
   border-color: var(--app-accent);
   background: #193b37;
 }
 
-[data-theme='stronghold'] .pool-appearance-avatar {
-  background: color-mix(in srgb, var(--app-accent) 8%, var(--stronghold-inset));
+[data-theme='stronghold'] .pool-appearance-account.is-selected {
+  border-color: var(--app-accent);
 }
 
-[data-theme='stronghold'] .pool-appearance-account-note {
-  color: var(--stronghold-muted);
-  border-color: var(--line);
-  background: var(--stronghold-inset);
+[data-theme='stronghold'] .pool-appearance-avatar {
+  background: color-mix(in srgb, var(--app-accent) 8%, var(--stronghold-inset));
 }
 
 [data-theme='stronghold'] .pool-appearance-dialog .icon-button {
@@ -100,26 +91,17 @@
   background: var(--stronghold-control);
 }
 
-[data-theme='stronghold'] .squad-share-dialog {
-  color: #edf4fa;
+[data-theme='stronghold'] .squad-share-preview {
   border-color: var(--line);
-  background: var(--stronghold-panel);
 }
 
-[data-theme='stronghold']
-  :is(.squad-share-dialog textarea, .squad-share-preview, .squad-share-image) {
+[data-theme='stronghold'] .squad-share-image {
   color: #edf4fa;
   border-color: var(--line);
-  background: var(--stronghold-inset);
 }
 
 [data-theme='stronghold'] .squad-share-image-header {
-  color: #edf4fa;
   border-color: var(--line);
-}
-
-[data-theme='stronghold'] :is(.squad-share-image-header > div, .squad-share-actions span) {
-  color: var(--stronghold-muted);
 }
 
 [data-theme='stronghold'] .squad-share-formats button[aria-pressed='true'] {
@@ -130,25 +112,26 @@
 
 [data-theme='stronghold'] .slot-editor {
   color: #edf4fa;
-  border-color: var(--line);
-  background: var(--stronghold-panel);
 }
 
 [data-theme='stronghold']
-  .slot-editor
-  :is(.slot-editor-section, .slot-constraint-subclass-selector) {
+  :is(.slot-editor .slot-editor-section, .slot-editor .slot-constraint-subclass-selector) {
   border-color: var(--line);
 }
 
-[data-theme='stronghold'] .slot-editor :is(.icon-button, .operator-selector-search input) {
+[data-theme='stronghold']
+  :is(.slot-editor .icon-button, .slot-editor .operator-selector-search input) {
   color: #edf4fa;
   border-color: var(--line);
   background: var(--stronghold-control);
 }
 
 [data-theme='stronghold']
-  .slot-editor
-  :is(.operator-selector-option, .operator-selector-selected, .operator-selector-unresolved) {
+  :is(
+    .slot-editor .operator-selector-option,
+    .slot-editor .operator-selector-selected,
+    .slot-editor .operator-selector-unresolved
+  ) {
   color: #edf4fa;
   background: var(--stronghold-inset);
 }
@@ -159,53 +142,30 @@
 }
 
 [data-theme='stronghold']
-  .slot-editor
-  :is(.slot-constraint-class-icon-button, .slot-constraint-subclass-icon-button):not(
-    .is-active,
-    .is-unavailable
+  :is(
+    .slot-editor .slot-constraint-class-icon-button:not(.is-active, .is-unavailable),
+    .slot-editor .slot-constraint-subclass-icon-button:not(.is-active, .is-unavailable)
   ) {
   border-color: var(--line);
   background: var(--stronghold-control);
 }
 
-[data-theme='stronghold'] .slot-editor :is(.slot-editor-label-row span, .quick-select-row > span) {
+[data-theme='stronghold']
+  :is(.slot-editor .slot-editor-label-row span, .slot-editor .quick-select-row > span) {
   color: var(--stronghold-muted);
 }
 
-[data-theme='stronghold']
-  :is(
-    .main-tabs,
-    .squad-mode-tabs,
-    .draft-status-shell,
-    .preset-toolbar,
-    .current-constraint-summary,
-    .option-setting,
-    .option-toggle,
-    .squad-filter-disclosure,
-    .release-bound-card,
-    .release-preview,
-    .release-date-options,
-    .source-tree-group,
-    .source-standalone,
-    .garrison-stage-table,
-    .garrison-conflict-table,
-    .garrison-participants,
-    .garrison-stage-editor-inline,
-    .is-opening__squad-details,
-    .draft-empty-state,
-    .data-summary span
-  ) {
+[data-theme='stronghold'] :is(.draft-status-shell, .source-tree-group, .source-standalone) {
   border-color: var(--line);
   background: var(--stronghold-inset);
 }
 
-[data-theme='stronghold'] :is(.garrison-stage-row, .garrison-conflict-row) {
+[data-theme='stronghold'] .garrison-stage-editor-inline {
   border-color: var(--line);
 }
 
-[data-theme='stronghold'] :is(.garrison-stage-row--header, .garrison-conflict-row--header) {
-  color: var(--stronghold-muted);
-  background: var(--stronghold-control);
+[data-theme='stronghold'] :is(.garrison-stage-row, .garrison-conflict-row) {
+  border-color: var(--line);
 }
 
 [data-theme='stronghold']
@@ -213,32 +173,14 @@
     .field input,
     .field select,
     .release-date-dropdown summary,
-    .garrison-stage-name input,
-    .is-opening__strategy-help > button,
-    .is-opening__strategy-tooltip,
     .current-constraint-summary-content > .constraint-summary-chips > span,
     .current-constraint-summary .constraint-summary-chip,
-    .preset-select select,
-    .compact-number input,
     .draft-rulebook-select,
-    .secondary-button,
-    .bound-pill,
-    .criteria-chip,
-    .quick-select,
-    .artwork-choice
+    .secondary-button
   ) {
   color: #edf4fa;
   border-color: var(--line);
   background: var(--stronghold-control);
-}
-
-[data-theme='stronghold'] .draft-empty-state {
-  color: var(--stronghold-muted);
-}
-
-[data-theme='stronghold'] .draft-history {
-  border-color: var(--line);
-  background: var(--stronghold-inset);
 }
 
 [data-theme='stronghold']
@@ -246,19 +188,8 @@
   border-color: var(--line);
 }
 
-[data-theme='stronghold'] .draft-history__table thead th {
-  color: var(--stronghold-muted);
-  background: var(--stronghold-control);
-}
-
 [data-theme='stronghold']
-  :is(
-    .draft-history__heading > span,
-    .draft-history__missing-operator,
-    .draft-history__entry span,
-    .draft-history__muted,
-    .draft-history__empty
-  ) {
+  :is(.draft-history__entry span, .draft-history__muted, .draft-history__empty) {
   color: var(--stronghold-muted);
 }
 
@@ -271,7 +202,6 @@
 }
 
 [data-theme='stronghold'] .is-opening__voucher-card.slot-config-card {
-  color: var(--stronghold-muted);
   background: color-mix(in srgb, var(--app-accent) 8%, var(--stronghold-inset));
 }
 
@@ -293,7 +223,6 @@
 :root[data-theme='stronghold'] .is-opening .draft-operator-action[aria-pressed='true'] {
   color: var(--app-accent);
   border-color: var(--app-accent);
-  background: #193b37;
 }
 
 [data-theme='stronghold'] .release-date-options button {
@@ -309,24 +238,23 @@
 }
 
 [data-theme='stronghold']
-  :is(.secondary-button, .bound-pill, .criteria-chip, .quick-select, .artwork-choice):hover:not(
-    :disabled
+  :is(
+    .secondary-button:hover:not(:disabled),
+    .bound-pill:hover:not(:disabled),
+    .criteria-chip:hover:not(:disabled),
+    .quick-select:hover:not(:disabled)
   ) {
   border-color: var(--app-accent-selected-border);
   background: #24343b;
 }
 
-[data-theme='stronghold'] :is(.main-tabs, .squad-mode-tabs) button {
-  color: var(--stronghold-muted);
-}
-
-[data-theme='stronghold'] :is(.main-tabs, .squad-mode-tabs) button:hover {
-  color: #edf4fa;
-  background: var(--stronghold-control);
-}
-
-[data-theme='stronghold'] :is(.main-tabs, .squad-mode-tabs) button.is-active,
-[data-theme='stronghold'] :is(.criteria-chip, .quick-select, .artwork-choice).is-selected {
+[data-theme='stronghold']
+  :is(
+    .main-tabs button.is-active,
+    [data-theme='stronghold'] .criteria-chip.is-selected,
+    [data-theme='stronghold'] .quick-select.is-selected,
+    .squad-mode-tabs button.is-active
+  ) {
   color: var(--app-accent);
   border-color: var(--app-accent);
   background: #193b37;
@@ -335,7 +263,6 @@
 [data-theme='stronghold']
   :is(
     .randomize-button,
-    .update-banner button,
     .draft-operator-action--pick,
     .draft-candidate__action,
     .operator-card__interaction-indicator
@@ -343,18 +270,15 @@
   color: #09251f;
 }
 
-[data-theme='stronghold'] .slot-config-card:not(.is-constrained) {
-  color: var(--stronghold-muted);
-  background:
-    linear-gradient(135deg, transparent 49.6%, #24303a 50%, transparent 50.4%),
-    var(--stronghold-inset);
-}
-
-[data-theme='stronghold'] .squad-grid .slot-config-card:not(.is-constrained) {
+[data-theme='stronghold']
+  .squad-grid
+  .slot-config-card:not(.is-constrained, .random-operator-card) {
   border-color: var(--app-accent-selected-border);
 }
 
-[data-theme='stronghold'] .squad-grid .slot-config-card:not(.is-constrained):hover {
+[data-theme='stronghold']
+  .squad-grid
+  .slot-config-card:not(.is-constrained, .random-operator-card):hover {
   border-color: var(--app-accent);
 }
 
@@ -374,7 +298,6 @@
 }
 
 [data-theme='stronghold'] .draft-squad-slot__frame--expandable {
-  color: var(--stronghold-muted);
   border-color: var(--app-accent-selected-border);
   background:
     linear-gradient(
@@ -386,26 +309,9 @@
     var(--stronghold-inset);
 }
 
-[data-theme='stronghold'] .draft-squad-slot__frame--invalid {
-  color: var(--stronghold-muted);
-  border-color: var(--line);
-  background: var(--stronghold-inset);
-}
-
 [data-theme='stronghold'] .draft-squad-overflow {
   border-color: var(--app-accent-selected-border);
   background: color-mix(in srgb, var(--app-accent) 8%, var(--stronghold-inset));
-}
-
-[data-theme='stronghold']
-  :is(
-    .draft-squad-slot__number,
-    .draft-squad-overflow__empty,
-    .draft-squad-overflow__empty strong,
-    .draft-squad-capacity-label,
-    .draft-roster-heading__capacity
-  ) {
-  color: var(--stronghold-muted);
 }
 
 [data-theme='stronghold']
@@ -418,21 +324,7 @@
   background-color: var(--stronghold-inset);
 }
 
-[data-theme='stronghold'] .slot-config-card:hover {
-  background: var(--stronghold-control);
-}
-
-[data-theme='stronghold']
-  :is(
-    .field small,
-    .option-note,
-    .option-setting__copy p,
-    .current-constraint-summary-content p,
-    .data-summary,
-    .artwork-choice small,
-    .draft-status-item span,
-    .draft-status-rulebook span
-  ) {
+[data-theme='stronghold'] :is(.field small, .option-setting__copy p) {
   color: var(--stronghold-muted);
 }
 
@@ -451,64 +343,14 @@
 
 /* Secondary surfaces and controls shared by editors and less common states. */
 :root[data-theme='stronghold']
-  :is(
-    .confirmation-dialog,
-    .draft-confirmation-dialog,
-    .bound-popover,
-    .operator-card__interaction-tooltip
-  ) {
+  :is(.confirmation-dialog, .draft-confirmation-dialog, .bound-popover) {
   color: #edf4fa;
-  border-color: var(--line);
-  background: var(--stronghold-panel);
 }
 
 :root[data-theme='stronghold']
   :is(
-    .squad-size-control,
-    .bound-control,
-    .pool-group,
-    .operator-filter-subclass-panel,
-    .operator-filter-faction-group,
-    .account-progression-bound,
-    .draft-action-bar,
-    .draft-hold-surface,
-    .rulebook-action-card,
-    .rulebook-bucket-editor,
-    .rulebook-eligibility-section,
-    .rulebook-selector-editor,
-    .rulebook-readout,
-    .rulebook-placeholder-box,
-    .rulebook-override-card,
-    .rulebook-interaction-card,
-    .rulebook-progressive-step,
-    .rulebook-section-tabs,
-    .pricing-operator-row,
-    .garrison-conflict-summary-row,
-    .garrison-event-helper-avatar,
-    .garrison-save-state,
-    .garrison-dispatch-ribbon,
-    .windows-download-notice,
-    .artwork-download-status,
-    .squad-result-empty
-  ) {
-  border-color: var(--line);
-  background: var(--stronghold-inset);
-}
-
-:root[data-theme='stronghold']
-  :is(
-    .icon-button,
     .bound-popover input,
     .bound-popover select,
-    .preset-name-dialog-input,
-    .operator-selector-search input,
-    .rulebook-editor-section textarea,
-    .rulebook-edited-date strong,
-    .garrison-stage-editor-title input,
-    .garrison-squad-method-name input,
-    .garrison-stage-quickadd select,
-    .garrison-stage-drag-handle,
-    .pool-group-heading,
     .pool-group-direction-toggle,
     .pool-group-sort-toggle,
     .operator-filter-class-tab,
@@ -519,6 +361,10 @@
   color: #edf4fa;
   border-color: var(--line);
   background: var(--stronghold-control);
+}
+
+:root[data-theme='stronghold'] .pool-group-heading {
+  color: #edf4fa;
 }
 
 :root[data-theme='stronghold']
@@ -529,28 +375,30 @@
 
 :root[data-theme='stronghold']
   :is(
-    .icon-button,
-    .tree-toggle,
-    .pool-group-direction-toggle,
-    .pool-group-sort-toggle,
-    .operator-selector-option,
-    .operator-filter-class-tab,
-    .operator-filter-subclass-tile,
-    .operator-filter-faction-parent,
-    .operator-filter-faction-chip
-  ):hover:not(:disabled) {
+    .icon-button:hover:not(:disabled),
+    .tree-toggle:hover:not(:disabled),
+    .pool-group-direction-toggle:hover:not(:disabled),
+    .pool-group-sort-toggle:hover:not(:disabled),
+    .operator-selector-option:hover:not(:disabled),
+    .operator-filter-class-tab:hover:not(:disabled),
+    .operator-filter-subclass-tile:hover:not(:disabled),
+    .operator-filter-faction-parent:hover:not(:disabled),
+    .operator-filter-faction-chip:hover:not(:disabled)
+  ) {
   border-color: var(--app-accent-selected-border);
   background: #24343b;
 }
 
 :root[data-theme='stronghold']
+  :is(.operator-filter-class-tab.is-active, .operator-filter-subclass-tile.is-enabled) {
+  border-color: var(--app-accent);
+}
+
+:root[data-theme='stronghold']
   :is(
-    .operator-filter-class-tab.is-active,
-    .operator-filter-subclass-tile.is-enabled,
     .operator-filter-faction-parent.is-enabled,
     .operator-filter-faction-chip.is-enabled,
-    .operator-selector-option.is-selected,
-    .rulebook-section-tabs button.is-active
+    .operator-selector-option.is-selected
   ) {
   border-color: var(--app-accent);
   background: #193b37;
@@ -560,45 +408,6 @@
   :is(.operator-filter-faction-parent.is-mixed, .operator-filter-faction-chip.is-mixed) {
   border-color: var(--app-accent-selected-border);
   background: #24343b;
-}
-
-:root[data-theme='stronghold'] .pricing-operator-row--header {
-  color: var(--stronghold-muted);
-  background: var(--stronghold-control);
-}
-
-:root[data-theme='stronghold'] .rulebook-section-tabs button:hover {
-  background: var(--stronghold-control);
-}
-
-:root[data-theme='stronghold']
-  :is(.draft-confirmation-dialog p, .draft-confirmation-suppress, .draft-hold-surface) {
-  color: var(--stronghold-muted);
-}
-
-:root[data-theme='stronghold'] .draft-operator-action--hold-neutral {
-  border-color: var(--line);
-  background: var(--stronghold-control);
-}
-
-:root[data-theme='stronghold']
-  :is(
-    .draft-squad-expand:disabled,
-    .draft-forfeit-surface:disabled,
-    .draft-operator-action:disabled
-  ) {
-  color: var(--stronghold-muted);
-  border-color: var(--line);
-  background: var(--stronghold-inset);
-}
-
-:root[data-theme='stronghold'] .garrison-save-state.is-dirty {
-  color: var(--app-accent);
-  border-color: var(--app-accent-selected-border);
-}
-
-:root[data-theme='stronghold'] .garrison-dispatch-ribbon {
-  border-color: var(--app-accent);
 }
 
 :root[data-theme='stronghold'] .squad-grid .operator-card--portrait .operator-card__art,

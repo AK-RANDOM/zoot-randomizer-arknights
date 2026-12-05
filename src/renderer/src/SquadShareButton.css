@@ -2,10 +2,10 @@
   width: min(500px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   padding: 16px;
-  border: 1px solid #414149;
+  border: 1px solid var(--theme-line, #414149);
   border-radius: 8px;
-  color: #f3f3f3;
-  background: #171719;
+  color: var(--theme-text, #f3f3f3);
+  background: var(--theme-panel, #171719);
 }
 
 .squad-share-dialog--image {
@@ -49,10 +49,10 @@
   height: min(350px, 46dvh);
   resize: vertical;
   padding: 10px;
-  border: 1px solid #3a3a42;
+  border: 1px solid var(--theme-line, #3a3a42);
   border-radius: 4px;
-  color: inherit;
-  background: #101012;
+  color: var(--theme-text, inherit);
+  background: var(--theme-inset, #101012);
   font: 0.875rem/1.45 monospace;
 }
 
@@ -64,7 +64,7 @@
 
 .squad-share-actions span {
   margin-right: auto;
-  color: #c4c4cc;
+  color: var(--theme-muted, #c4c4cc);
   font-size: 0.82rem;
 }
 
@@ -78,8 +78,8 @@
   display: grid;
   min-height: 100px;
   place-items: center;
-  color: #c4c4cc;
-  background: #111113;
+  color: var(--theme-text, #c4c4cc);
+  background: var(--theme-inset, #111113);
 }
 
 .squad-share-preview img {
@@ -100,7 +100,7 @@
   /* The Standard grid reaches 1080px before the export's 10px outer padding. */
   width: calc(1080px + 20px);
   padding: 10px;
-  background: #111113;
+  background: var(--theme-inset, #111113);
 }
 
 .squad-share-image-header {
@@ -111,7 +111,7 @@
   margin-bottom: 10px;
   padding: 12px 16px;
   border-bottom: 1px solid #36363e;
-  color: #f3f3f3;
+  color: var(--theme-text, #f3f3f3);
   white-space: nowrap;
 }
 
@@ -126,7 +126,7 @@
   display: flex;
   align-items: baseline;
   gap: 16px;
-  color: #c4c4cc;
+  color: var(--theme-muted, #c4c4cc);
   font-size: 24px;
   line-height: 1.25;
 }

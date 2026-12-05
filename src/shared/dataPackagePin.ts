@@ -1,9 +1,9 @@
 /** Reviewed build selection. Builds never resolve a channel or live game tables. */
 export const DATA_PACKAGE_PIN = {
-  packageId: 'sha256:c15265d204534093006addb9509c7fb46c2fe4268a606aee7e1e4e94a6a6520f',
-  artifactSha256: 'ad992d73261516d3969de7fb269c7b383e9c0c1aaa0feb7d715b201f33292ae5',
-  artifactBytes: 2040330,
-  snapshotSha256: '0f3612d07efbe591a07a9d40696513cc4a26623a6dcc96b7f0d024da015f2abd',
+  packageId: 'sha256:e792083ee155ad817b3bc64503f47c1a1afd0b380fbb5f2cd4accdf03fefe797',
+  artifactSha256: '3c691dd54c47fc296f24ec7a88e83fdcc73754f39ad078afbc06638e269af8df',
+  artifactBytes: 2051491,
+  snapshotSha256: 'a4e282844fe1155065d15ab1d071a4213c1d4b449224fda7ca8e9ae9575f084c',
   baseUrl:
     'https://raw.githubusercontent.com/AK-RANDOM/zoot-randomizer-arknights/refs/heads/codex/data-packages/',
   updateChannel: 'production' as const,

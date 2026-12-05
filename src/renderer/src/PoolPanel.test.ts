@@ -6,7 +6,6 @@ import {
   comparePoolGroups,
   comparePoolOperators,
   expandAllPoolGroups,
-  operatorRaceLabel,
 } from './PoolPanel'
 
 function operator(
@@ -47,23 +46,23 @@ describe('Pool view regressions', () => {
       operator('guard-five', 'Alpha', 5, 'Guard', '2023-01-01'),
     ]
 
-    expect([...operators].sort((left, right) => comparePoolOperators(left, right, 'default', constraints)).map(({ id }) => id)).toEqual([
-      'vanguard-six',
-      'caster-six',
-      'guard-five',
-    ])
+    expect(
+      [...operators]
+        .sort((left, right) => comparePoolOperators(left, right, 'default', constraints))
+        .map(({ id }) => id),
+    ).toEqual(['vanguard-six', 'caster-six', 'guard-five'])
 
-    expect([...operators].sort((left, right) => comparePoolOperators(left, right, 'alphabetical', constraints)).map(({ name }) => name)).toEqual([
-      'Alpha',
-      'Bravo',
-      'Zulu',
-    ])
+    expect(
+      [...operators]
+        .sort((left, right) => comparePoolOperators(left, right, 'alphabetical', constraints))
+        .map(({ name }) => name),
+    ).toEqual(['Alpha', 'Bravo', 'Zulu'])
 
-    expect([...operators].sort((left, right) => comparePoolOperators(left, right, 'releaseDate', constraints)).map(({ id }) => id)).toEqual([
-      'guard-five',
-      'vanguard-six',
-      'caster-six',
-    ])
+    expect(
+      [...operators]
+        .sort((left, right) => comparePoolOperators(left, right, 'releaseDate', constraints))
+        .map(({ id }) => id),
+    ).toEqual(['guard-five', 'vanguard-six', 'caster-six'])
   })
 
   it('orders grouped views in both ascending and descending directions', () => {
@@ -74,15 +73,17 @@ describe('Pool view regressions', () => {
       ['4★', [fourStar]],
     ] as const
 
-    expect([...groups].sort((left, right) => comparePoolGroups(left, right, 'rarity', constraints, 'asc')).map(([label]) => label)).toEqual([
-      '4★',
-      '6★',
-    ])
+    expect(
+      [...groups]
+        .sort((left, right) => comparePoolGroups(left, right, 'rarity', constraints, 'asc'))
+        .map(([label]) => label),
+    ).toEqual(['4★', '6★'])
 
-    expect([...groups].sort((left, right) => comparePoolGroups(left, right, 'rarity', constraints, 'desc')).map(([label]) => label)).toEqual([
-      '6★',
-      '4★',
-    ])
+    expect(
+      [...groups]
+        .sort((left, right) => comparePoolGroups(left, right, 'rarity', constraints, 'desc'))
+        .map(([label]) => label),
+    ).toEqual(['6★', '4★'])
   })
 
   it('collapses every current group and expands back to none collapsed', () => {
@@ -95,21 +96,5 @@ describe('Pool view regressions', () => {
 
     expect([...collapseAllPoolGroups(groups)]).toEqual(['Guard', 'Caster'])
     expect(expandAllPoolGroups().size).toBe(0)
-  })
-
-  it('resolves localized race labels and unavailable fallback for detailed metadata', () => {
-    const localized = operator('localized', 'Localized', 6, 'Sniper', '2023-01-01')
-    localized.raceIds = ['race:sankta', 'race:secondary']
-    const unavailable = operator('unavailable', 'Unavailable', 1, 'Medic', '2023-01-01')
-
-    const raceLabels = {
-      'race:sankta': 'Localized Sankta',
-      'race:secondary': 'Second Race',
-      'race:unavailable': 'Localized Unavailable',
-    }
-
-    expect(operatorRaceLabel(localized, raceLabels)).toBe('Localized Sankta, Second Race')
-    expect(operatorRaceLabel(unavailable, raceLabels)).toBe('Localized Unavailable')
-    expect(operatorRaceLabel(localized, undefined)).toBe('race:sankta, race:secondary')
   })
 })

@@ -11,9 +11,9 @@
   align-items: center;
   min-height: 72px;
   padding: 10px 12px;
-  border: 1px solid #34343a;
+  border: 1px solid var(--theme-line, #34343a);
   border-radius: 5px;
-  background: #151517;
+  background: var(--theme-inset, #151517);
 }
 
 .arknights-account__account-info,
@@ -90,7 +90,6 @@
 }
 
 .arknights-account__auth,
-.arknights-account__status,
 .arknights-account__warnings {
   display: grid;
   gap: 12px;
@@ -98,9 +97,9 @@
 
 .arknights-account__auth {
   padding: 14px;
-  border: 1px solid #34343a;
+  border: 1px solid var(--theme-line, #34343a);
   border-radius: 5px;
-  background: #151517;
+  background: var(--theme-inset, #151517);
 }
 
 .arknights-account__auth-heading {
@@ -114,7 +113,7 @@
   width: 100%;
   max-width: none;
   margin: 0;
-  color: #aaa39a;
+  color: var(--theme-muted, #aaa39a);
   font-size: 0.76rem;
   line-height: 1.5;
   white-space: normal;
@@ -132,17 +131,12 @@
   box-sizing: border-box;
 }
 
-.arknights-account__status {
-  color: #aaa39a;
-  font-size: 0.76rem;
-}
-
 .arknights-account__warnings {
   padding: 11px 12px;
   border: 1px solid #6b572a;
   border-radius: 4px;
   color: #e5c37e;
-  background: #171719;
+  background: var(--theme-inset, #171719);
   font-size: 0.72rem;
 }
 

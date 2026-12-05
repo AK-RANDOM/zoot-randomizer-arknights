@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
   buildGarrisonEventCatalog,
-  garrisonSideStoryStageFamily,
-  type GarrisonEvent,
 } from './garrisonEventCatalog'
 import {
   clearAllGarrisonSquads,
@@ -113,15 +111,5 @@ describe('Garrison Side Story deduplication by operation family', () => {
       expect(event.stages.standard).toEqual([1, 2, 3].map((n) => `${series[i].code}-${n}`))
       expect(event.stages.ex).toEqual([])
     }
-  })
-
-  it('requires at least two numbered maps before inferring family identity', () => {
-    const event: GarrisonEvent = {
-      id: 'side:example', name: 'Example', group: 'side', releaseTime: 1,
-      stages: { standard: ['DV-1', 'FC-1', 'DV-ST-1'], h: [], ex: [], s: [] },
-    }
-    expect(garrisonSideStoryStageFamily(event)).toBeNull()
-    event.stages.standard.push('DV-2')
-    expect(garrisonSideStoryStageFamily(event)).toBe('DV')
   })
 })

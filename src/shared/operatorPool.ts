@@ -8,15 +8,6 @@ import { operatorRaceIds } from './raceMetadata'
 
 export const OPERATOR_PREFERENCES_VERSION = 7 as const
 
-export const poolPresentationModes = [
-  'imageGrid',
-  'compactCard',
-  'simpleList',
-  'detailedList',
-] as const
-
-export type PoolPresentationMode = (typeof poolPresentationModes)[number]
-
 export type OperatorAppearanceChoice = 'e1' | 'e2' | 'random' | 'account' | `skin:${string}`
 
 export type AccountOperatorFilterMode = 'ignore' | 'owned' | 'progression'
@@ -30,8 +21,6 @@ export interface OperatorPreferences {
   version: typeof OPERATOR_PREFERENCES_VERSION
   metadataRegion: ReleaseServer
   gameLocale: GameLocale
-  showCurateNames?: boolean
-  poolPresentation: PoolPresentationMode
   /** Account-aware Global Filter mode. */
   accountFilterMode: AccountOperatorFilterMode
   accountProgressionMin: AccountProgressionBound
@@ -54,8 +43,6 @@ export function createDefaultOperatorPreferences(): OperatorPreferences {
     version: OPERATOR_PREFERENCES_VERSION,
     metadataRegion: 'global',
     gameLocale: 'en',
-    showCurateNames: true,
-    poolPresentation: 'imageGrid',
     accountFilterMode: 'ignore',
     accountProgressionMin: { elite: 0, level: 1 },
     accountProgressionMax: { elite: 2, level: 90 },
@@ -129,10 +116,6 @@ function normalizeAppearanceMap(value: unknown): Record<string, OperatorAppearan
   return result
 }
 
-function isPoolPresentationMode(value: unknown): value is PoolPresentationMode {
-  return typeof value === 'string' && (poolPresentationModes as readonly string[]).includes(value)
-}
-
 /**
  * Parses one persisted preference envelope. Unknown versions intentionally
  * fall back to defaults so a future incompatible format cannot corrupt the
@@ -165,10 +148,6 @@ export function normalizeOperatorPreferences(value: unknown): OperatorPreference
         ? candidate.metadataRegion
         : defaults.metadataRegion,
     gameLocale: isGameLocale(candidate.gameLocale) ? candidate.gameLocale : defaults.gameLocale,
-    showCurateNames: true,
-    poolPresentation: isPoolPresentationMode(candidate.poolPresentation)
-      ? candidate.poolPresentation
-      : defaults.poolPresentation,
     accountFilterMode: isAccountOperatorFilterMode(candidate.accountFilterMode)
       ? candidate.accountFilterMode
       : candidate.ownedOperatorsOnly === true

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { classifyAcquisition } from './acquisitionMetadata'
 import {
   DEFAULT_CONSTRAINTS,
-  setNumericConstraintBound,
   type RandomizerConstraints,
 } from './constraints'
 import type { Operator } from './operator'
@@ -228,11 +227,6 @@ describe('constraints', () => {
 
   it('rejects squad sizes outside 1 to 12', () => {
     expect(validateConstraints({ ...DEFAULT_CONSTRAINTS, squadSize: 13 }).valid).toBe(false)
-  })
-
-  it('keeps min and max synchronized when one crosses the other', () => {
-    expect(setNumericConstraintBound({ min: 0, max: 3 }, 'min', 5)).toEqual({ min: 5, max: 5 })
-    expect(setNumericConstraintBound({ min: 4, max: 8 }, 'max', 2)).toEqual({ min: 2, max: 2 })
   })
 
   it('rejects a minimum above its maximum', () => {

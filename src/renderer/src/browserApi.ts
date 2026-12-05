@@ -4,6 +4,7 @@ import { operatorAvatarSourceFilename } from '../../shared/operatorAvatar'
 import { artworkBaseUrl } from '../../shared/artworkSources'
 import {
   PORTRAIT_SOURCE,
+  promotionAvatarId,
   portraitFilename,
   portraitResolutionOrder,
   skinAvatarFilename,
@@ -57,12 +58,8 @@ export const browserApi: DesktopApi = {
   getOperatorImage: (id) => imageUrl(artworkBaseUrl('avatar'), operatorAvatarSourceFilename(id)),
   getOperatorAvatarAsset: avatar,
   async getOperatorPromotionAvatar(id, promotion) {
-    const arts = (await findOperator(id))?.defaultArts ?? []
-    const preferred =
-      promotion === 'e2'
-        ? (arts.find(({ phase }) => phase === 2) ?? arts.at(-1))
-        : (arts.find(({ phase }) => phase === 0) ?? arts[0])
-    const preferredUrl = await avatar(preferred?.avatarId ?? (promotion === 'e2' ? `${id}_2` : id))
+    const preferred = promotionAvatarId(await findOperator(id), promotion)
+    const preferredUrl = await avatar(preferred ?? (promotion === 'e2' ? `${id}_2` : id))
     return preferredUrl ?? browserApi.getOperatorImage(id)
   },
   async getOperatorPortrait(id, promotion) {

@@ -116,12 +116,6 @@
 }
 
 /* Curate's row presentations keep their information layout, with rarity below. */
-.pool-entry[data-rarity]:not(.pool-entry--image) {
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  border-bottom: 3px solid var(--rarity-border-color);
-  border-radius: var(--operator-card-radius, 4px);
-  box-shadow: none;
-}
 
 /* Selector rows use a plain frame; rarity belongs to the thumbnail inside. */
 .operator-selector-option[data-rarity],
@@ -130,13 +124,6 @@
   border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
   border-radius: var(--operator-card-radius, 4px);
   box-shadow: none;
-}
-
-.pool-entry:not(.pool-entry--image) .pool-avatar {
-  box-sizing: border-box;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  border-bottom: 2px solid var(--rarity-border-color);
-  border-radius: var(--operator-card-radius, 4px);
 }
 
 /* Outfit choices are square artwork previews rather than full operator cards. */

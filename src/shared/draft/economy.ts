@@ -36,19 +36,7 @@ export function getDraftOperatorCostForStateWithConfiguration(
 ): number {
   return Math.ceil(
     getDraftOperatorCostWithConfiguration(operator, configuration) +
-    getDraftInteractionCostModifierWithConfiguration(state, operator.id, configuration),
-  )
-}
-
-export function getDraftOperatorCostForState(
-  operator: Operator,
-  state: Pick<DraftState, 'draftedOperatorIds'>,
-  options: Pick<DraftEngineOptions, 'configuration' | 'economyRules' | 'interactions'> = {},
-): number {
-  return getDraftOperatorCostForStateWithConfiguration(
-    operator,
-    state,
-    resolveDraftEngineConfiguration(options),
+      getDraftInteractionCostModifierWithConfiguration(state, operator.id, configuration),
   )
 }
 
@@ -99,8 +87,11 @@ export function getDraftActionPointDeltaWithConfiguration(
   switch (action.type) {
     case 'pick': {
       const operator = draftOperatorById(pool, action.operatorId)
-      delta = getDraftOperatorCostWithConfiguration(operator, configuration) +
-        (state ? getDraftInteractionCostModifierWithConfiguration(state, operator.id, configuration) : 0)
+      delta =
+        getDraftOperatorCostWithConfiguration(operator, configuration) +
+        (state
+          ? getDraftInteractionCostModifierWithConfiguration(state, operator.id, configuration)
+          : 0)
       break
     }
     case 'forfeit':

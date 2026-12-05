@@ -68,14 +68,54 @@
   right: 11px;
 }
 
-.squad-slot:has(> .slot-class-constraint-indicator) > .slot-config-card.is-constrained {
-  border: 3px solid transparent;
-  background:
-    linear-gradient(#17140e, #17140e) padding-box,
-    var(--slot-constraint-gradient, linear-gradient(135deg, #66666e, #66666e)) border-box;
-}
-
 /* A class constraint replaces, rather than overlaps, the numbered marker. */
 .squad-slot:has(> .slot-class-constraint-indicator) > .slot-config-card .slot-config-number {
   display: none;
+}
+
+:where(:root[data-compact-cards='false']) {
+  .app-shell .slot-locked-card.has-class-indicator .slot-class-constraint-indicator {
+    top: 1px;
+    left: 1px;
+    gap: 3px;
+  }
+
+  .app-shell .squad-grid .slot-locked-card .slot-class-constraint-item {
+    width: calc(var(--operator-card-icon-size, 28px) + 2 * var(--operator-card-icon-padding, 0px));
+    height: calc(var(--operator-card-icon-size, 28px) + 2 * var(--operator-card-icon-padding, 0px));
+    flex-basis: calc(
+      var(--operator-card-icon-size, 28px) + 2 * var(--operator-card-icon-padding, 0px)
+    );
+  }
+
+  .app-shell .slot-class-constraint-item .class-icon {
+    display: grid;
+    place-items: center;
+    box-sizing: content-box;
+    width: var(--operator-card-icon-size, 28px);
+    height: var(--operator-card-icon-size, 28px);
+    padding: var(--operator-card-icon-padding, 0);
+    border: 0;
+    border-radius: 0;
+    background: rgba(0, 0, 0, var(--operator-card-badge-opacity, 0.75));
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .app-shell .slot-class-constraint-item .class-icon img {
+    width: 100%;
+    height: 100%;
+    filter: brightness(0) invert(1);
+  }
+
+  .app-shell .slot-class-constraint-overflow {
+    width: calc(var(--operator-card-icon-size, 28px) + 2 * var(--operator-card-icon-padding, 0px));
+    height: 18px;
+    border: 0;
+    border-radius: 0;
+    background: rgba(0, 0, 0, var(--operator-card-badge-opacity, 0.75));
+    box-shadow: none;
+    font-size: 0.6rem;
+    line-height: 1;
+  }
 }

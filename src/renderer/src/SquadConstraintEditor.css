@@ -171,12 +171,6 @@
   grid-column: 1 / -1;
 }
 
-.squad-panel .aggregate-bound-note {
-  margin: 0 0 8px;
-  color: #6f6f76;
-  font-size: 0.64rem;
-}
-
 .squad-panel .bound-grid--classes {
   grid-template-columns: repeat(8, minmax(0, 1fr));
 }

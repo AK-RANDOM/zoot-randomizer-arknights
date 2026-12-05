@@ -1,19 +1,14 @@
-.squad-history-heading,
 .squad-history-entry-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
-.squad-history-heading h2,
 .squad-history-entry h3 {
   margin: 0;
 }
 .squad-history-entry h3 {
   font-size: 0.95rem;
-}
-.squad-history-heading {
-  margin-bottom: 16px;
 }
 .squad-history-list {
   display: flex;
@@ -97,9 +92,6 @@
   }
 }
 @media (max-width: 759px) {
-  .squad-history-tabs {
-    flex-wrap: wrap;
-  }
   .squad-history-panel button {
     min-height: 44px;
   }

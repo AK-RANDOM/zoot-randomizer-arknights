@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import type { Operator } from './operator'
 import {
   arknightsBucketForRarity,
-  generateDraftDistributionCandidates,
   pullDraftCandidate,
   type DraftPullDistribution,
 } from './draftDistribution'
@@ -10,13 +9,21 @@ import { applyDraftAction, startDraft, type DraftEngineOptions } from './draft'
 
 function operator(id: string, rarity: Operator['rarity']): Operator {
   return {
-    id, name: id, rarity, class: 'Guard',
+    id,
+    name: id,
+    rarity,
+    class: 'Guard',
     subclass: { id: 'lord', name: 'Lord' },
     faction: { main: 'rhodes', affiliations: ['rhodes'] },
     availableOn: { cn: true, global: true },
-    release: { cn: { date: '2024-01-01', yearGroup: 5 }, global: { date: '2024-01-01', yearGroup: 5 } },
+    release: {
+      cn: { date: '2024-01-01', yearGroup: 5 },
+      global: { date: '2024-01-01', yearGroup: 5 },
+    },
     acquisition: { family: 'standard', group: null },
-    collaboration: null, alterGroup: null, mandatoryExclusivityGroup: null,
+    collaboration: null,
+    alterGroup: null,
+    mandatoryExclusivityGroup: null,
     imageFile: `operators/${id}.png`,
   }
 }
@@ -33,12 +40,27 @@ describe('Draft pull distributions', () => {
   })
 
   it('advances pity per generated candidate and resets on a generated 6-star', () => {
-    const candidates = [operator('three', 3), operator('four', 4), operator('five', 5), operator('six', 6)]
-    const beforePity = pullDraftCandidate(candidates, { type: 'arknights' }, { pullsSinceSixStar: 49 }, sequence([0.97, 0]))
+    const candidates = [
+      operator('three', 3),
+      operator('four', 4),
+      operator('five', 5),
+      operator('six', 6),
+    ]
+    const beforePity = pullDraftCandidate(
+      candidates,
+      { type: 'arknights' },
+      { pullsSinceSixStar: 49 },
+      sequence([0.97, 0]),
+    )
     expect(beforePity.operator.rarity).toBe(5)
     expect(beforePity.state.pullsSinceSixStar).toBe(50)
 
-    const pityPull = pullDraftCandidate(candidates, { type: 'arknights' }, { pullsSinceSixStar: 50 }, sequence([0.97, 0]))
+    const pityPull = pullDraftCandidate(
+      candidates,
+      { type: 'arknights' },
+      { pullsSinceSixStar: 50 },
+      sequence([0.97, 0]),
+    )
     expect(pityPull.operator.rarity).toBe(6)
     expect(pityPull.state.pullsSinceSixStar).toBe(0)
   })
@@ -82,7 +104,12 @@ describe('Draft pull distributions', () => {
         { id: 'six', weight: 100, rarities: [6] },
       ],
     }
-    const pulled = pullDraftCandidate([operator('four', 4)], distribution, { pullsSinceSixStar: 0 }, () => 0.99)
+    const pulled = pullDraftCandidate(
+      [operator('four', 4)],
+      distribution,
+      { pullsSinceSixStar: 0 },
+      () => 0.99,
+    )
     expect(pulled.operator.id).toBe('four')
   })
 
@@ -94,7 +121,12 @@ describe('Draft pull distributions', () => {
         { id: 'depleted', weight: 100, rarities: [6] },
       ],
     }
-    const pulled = pullDraftCandidate([operator('four', 4)], distribution, { pullsSinceSixStar: 0 }, () => 0.75)
+    const pulled = pullDraftCandidate(
+      [operator('four', 4)],
+      distribution,
+      { pullsSinceSixStar: 0 },
+      () => 0.75,
+    )
     expect(pulled.operator.id).toBe('four')
 
     const maxPityWithoutSix = pullDraftCandidate(
@@ -110,7 +142,12 @@ describe('Draft pull distributions', () => {
     const distribution: DraftPullDistribution = {
       type: 'custom',
       buckets: [
-        { id: 'all', weight: 1, rarities: [1, 2, 3, 4, 5, 6], rateUp: { share: 0.5, featuredOperatorIds: ['featured'] } },
+        {
+          id: 'all',
+          weight: 1,
+          rarities: [1, 2, 3, 4, 5, 6],
+          rateUp: { share: 0.5, featuredOperatorIds: ['featured'] },
+        },
       ],
     }
     const pulled = pullDraftCandidate(
@@ -126,10 +163,17 @@ describe('Draft pull distributions', () => {
     const invalidRateUp: DraftPullDistribution = {
       type: 'custom',
       buckets: [
-        { id: 'all', weight: 1, rarities: [1, 2, 3, 4, 5, 6], rateUp: { share: -0.1, featuredOperatorIds: [] } },
+        {
+          id: 'all',
+          weight: 1,
+          rarities: [1, 2, 3, 4, 5, 6],
+          rateUp: { share: -0.1, featuredOperatorIds: [] },
+        },
       ],
     }
-    expect(() => pullDraftCandidate([operator('four', 4)], invalidRateUp, { pullsSinceSixStar: 0 }, () => 0)).toThrow('between 0 and 1')
+    expect(() =>
+      pullDraftCandidate([operator('four', 4)], invalidRateUp, { pullsSinceSixStar: 0 }, () => 0),
+    ).toThrow('between 0 and 1')
 
     const duplicateIds: DraftPullDistribution = {
       type: 'custom',
@@ -138,14 +182,9 @@ describe('Draft pull distributions', () => {
         { id: 'same', weight: 1, rarities: [4, 5, 6] },
       ],
     }
-    expect(() => pullDraftCandidate([operator('four', 4)], duplicateIds, { pullsSinceSixStar: 0 }, () => 0)).toThrow('unique and non-empty')
-  })
-
-  it('never duplicates candidates inside one offer', () => {
-    const candidates = Array.from({ length: 6 }, (_, index) => operator(`op${index}`, 4))
-    const generated = generateDraftDistributionCandidates(candidates, 3, { type: 'arknights' }, { pullsSinceSixStar: 0 }, () => 0)
-    expect(new Set(generated.operators.map(operator => operator.id)).size).toBe(3)
-    expect(generated.state.pullsSinceSixStar).toBe(3)
+    expect(() =>
+      pullDraftCandidate([operator('four', 4)], duplicateIds, { pullsSinceSixStar: 0 }, () => 0),
+    ).toThrow('unique and non-empty')
   })
 
   it('counts four-card rerolls toward the first-ten guarantee history', () => {

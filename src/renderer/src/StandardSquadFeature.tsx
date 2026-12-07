@@ -13,6 +13,8 @@ import SquadValidationBox from './SquadValidationBox'
 import GarrisonDispatchRibbon from './GarrisonDispatchRibbon'
 import type { GarrisonDispatchControls } from './garrisonDispatch'
 import BoundPill from './BoundPill'
+import SimpleSquadConstraints from './SimpleSquadConstraints'
+import { squadBoundsAreSimple, toSimpleSquadBounds } from './squadConstraintModes'
 import ClassIcon from './ClassIcon'
 import LockedSlotCard, { lockedSlotPresentation } from './LockedSlotCard'
 import OperatorCard from './OperatorCard'
@@ -166,6 +168,10 @@ export default function StandardSquadFeature({
     selectedChainPoolGroup === 'accountState' && !importedAccount ? 'none' : selectedChainPoolGroup
   const [chain, setChain] = useState<ChainSession | null>(null)
   const [editingSlot, setEditingSlot] = useState<number | null>(null)
+  const [constraintMode, setConstraintMode] = useState<'simple' | 'advanced'>(() =>
+    squadBoundsAreSimple(constraints) ? 'simple' : 'advanced',
+  )
+  const advancedConstraints = constraintMode === 'advanced' || !squadBoundsAreSimple(constraints)
   const [selectedPresetId, setSelectedPresetId] = useState('builtin:none')
   const [presetNameDialog, setPresetNameDialog] = useState<{
     mode: 'save' | 'duplicate' | 'rename'
@@ -374,6 +380,33 @@ export default function StandardSquadFeature({
       else Object.assign(bounds, { [key]: { ...next } })
       return { ...state, [field]: bounds }
     })
+  }
+  const changeConstraintMode = async (mode: 'simple' | 'advanced'): Promise<void> => {
+    if (mode === 'advanced' || squadBoundsAreSimple(constraints)) {
+      setConstraintMode(mode)
+      return
+    }
+    if (
+      !(await confirmAction({
+        title: 'Switch to Simple mode?',
+        message:
+          'This keeps excluded rarities and classes, clears numeric and aggregate limits, and resets slot constraints.',
+        confirmLabel: 'Switch to Simple',
+      }))
+    )
+      return
+    onConstraintsChange((current) => ({
+      ...toSimpleSquadBounds(current),
+      slots: createEmptySlotConstraints(),
+    }))
+    resetGeneratedSquad()
+    setEditingSlot(null)
+    markCustom()
+    setConstraintMode('simple')
+    onError(null)
+    onMessage(
+      'Simple mode enabled. Numeric limits cleared; excluded rarities and classes were kept.',
+    )
   }
   const applyPreset = async (preset: SquadPreset): Promise<void> => {
     const apply = (): void => {
@@ -1124,6 +1157,24 @@ export default function StandardSquadFeature({
           <div className="squad-filter-content">
             <div className="squad-size-heading">
               <span>Squad constraints</span>
+              <div
+                className="squad-constraint-mode"
+                role="group"
+                aria-label="Squad constraint mode"
+              >
+                <button
+                  type="button"
+                  className="secondary-button"
+                  aria-pressed={advancedConstraints}
+                  title={`Switch to ${advancedConstraints ? 'Simple' : 'Advanced'}`}
+                  disabled={squad.length > 0}
+                  onClick={() =>
+                    void changeConstraintMode(advancedConstraints ? 'simple' : 'advanced')
+                  }
+                >
+                  {advancedConstraints ? 'Advanced' : 'Simple'}
+                </button>
+              </div>
               <button
                 className="danger-button"
                 type="button"
@@ -1161,69 +1212,86 @@ export default function StandardSquadFeature({
                 <small>Clear the generated squad to change its size or slot constraints.</small>
               )}
             </div>
-            <div className="squad-bounds-layout">
-              <fieldset className="constraint-group squad-bound-group">
-                <legend>Rarity bounds</legend>
-                <div className="bound-grid">
-                  {[...operatorRarities].reverse().map((rarity) => (
-                    <BoundPill
-                      key={rarity}
-                      label={
-                        <span
-                          className="bound-rarity-stars"
-                          style={{ color: `var(--rarity-${rarity})` }}
-                        >
-                          {'★'.repeat(rarity)}
-                        </span>
-                      }
-                      labelText={`${rarity}★`}
-                      value={constraints.rarity[rarity]}
-                      disabled={squad.length > 0}
-                      onSave={(next) => saveBound('rarity', rarity, `${rarity}★`, next)}
-                    />
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="constraint-group squad-bound-group">
-                <legend>Aggregate rarity group</legend>
-                <div className="bound-grid bound-grid--aggregate">
-                  {rarityGroupKeys.map((group) => (
-                    <BoundPill
-                      key={group}
-                      label={rarityGroupDefinitions[group].label}
-                      value={constraints.rarityGroups[group]}
-                      disabled={squad.length > 0}
-                      onSave={(next) =>
-                        saveBound('rarityGroups', group, rarityGroupDefinitions[group].label, next)
-                      }
-                    />
-                  ))}
-                </div>
-              </fieldset>
-              <fieldset className="constraint-group squad-bound-group squad-bound-group--classes">
-                <legend>Class bounds</legend>
-                <div className="bound-grid bound-grid--classes">
-                  {operatorClasses.map((operatorClass) => {
-                    const classLabel = dataset?.classLabels?.[operatorClass] ?? operatorClass
-                    return (
+            {!advancedConstraints ? (
+              <SimpleSquadConstraints
+                constraints={constraints}
+                classLabels={dataset?.classLabels}
+                disabled={squad.length > 0}
+                onSave={saveBound}
+              />
+            ) : (
+              <div className="squad-bounds-layout">
+                <fieldset className="constraint-group squad-bound-group">
+                  <legend>Rarity bounds</legend>
+                  <div className="bound-grid">
+                    {[...operatorRarities].reverse().map((rarity) => (
                       <BoundPill
-                        key={operatorClass}
+                        key={rarity}
                         label={
-                          <span className="bound-class-label">
-                            <ClassIcon operatorClass={operatorClass} className="bound-class-icon" />
-                            <span>{classLabel}</span>
+                          <span
+                            className="bound-rarity-stars"
+                            style={{ color: `var(--rarity-${rarity})` }}
+                          >
+                            {'★'.repeat(rarity)}
                           </span>
                         }
-                        labelText={classLabel}
-                        value={constraints.class[operatorClass]}
+                        labelText={`${rarity}★`}
+                        value={constraints.rarity[rarity]}
                         disabled={squad.length > 0}
-                        onSave={(next) => saveBound('class', operatorClass, operatorClass, next)}
+                        onSave={(next) => saveBound('rarity', rarity, `${rarity}★`, next)}
                       />
-                    )
-                  })}
-                </div>
-              </fieldset>
-            </div>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="constraint-group squad-bound-group">
+                  <legend>Aggregate rarity group</legend>
+                  <div className="bound-grid bound-grid--aggregate">
+                    {rarityGroupKeys.map((group) => (
+                      <BoundPill
+                        key={group}
+                        label={rarityGroupDefinitions[group].label}
+                        value={constraints.rarityGroups[group]}
+                        disabled={squad.length > 0}
+                        onSave={(next) =>
+                          saveBound(
+                            'rarityGroups',
+                            group,
+                            rarityGroupDefinitions[group].label,
+                            next,
+                          )
+                        }
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset className="constraint-group squad-bound-group squad-bound-group--classes">
+                  <legend>Class bounds</legend>
+                  <div className="bound-grid bound-grid--classes">
+                    {operatorClasses.map((operatorClass) => {
+                      const classLabel = dataset?.classLabels?.[operatorClass] ?? operatorClass
+                      return (
+                        <BoundPill
+                          key={operatorClass}
+                          label={
+                            <span className="bound-class-label">
+                              <ClassIcon
+                                operatorClass={operatorClass}
+                                className="bound-class-icon"
+                              />
+                              <span>{classLabel}</span>
+                            </span>
+                          }
+                          labelText={classLabel}
+                          value={constraints.class[operatorClass]}
+                          disabled={squad.length > 0}
+                          onSave={(next) => saveBound('class', operatorClass, operatorClass, next)}
+                        />
+                      )
+                    })}
+                  </div>
+                </fieldset>
+              </div>
+            )}
           </div>
         </details>
       </section>

@@ -45,6 +45,11 @@ const EMPTY_CATALOG: GameStringCatalog = {
   raceLabels: {},
 }
 
+// Display corrections also apply to already-published metadata packages.
+const ENGLISH_SUBCLASS_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
+  mechanizedrifleman: 'Mechanized Rifleman',
+}
+
 function catalogFor(dataset: OperatorDataset, locale: GameLocale): GameStringCatalog {
   return dataset.localizations?.[locale] ?? EMPTY_CATALOG
 }
@@ -166,11 +171,13 @@ export function localizeOperatorDataset(
     subclass: {
       ...operator.subclass,
       name:
+        (locale === 'en' ? ENGLISH_SUBCLASS_LABEL_OVERRIDES[operator.subclass.id] : undefined) ??
         resolveFromCatalogs(
           source,
           locale,
           (catalog) => catalog.subclassLabels[operator.subclass.id],
-        ) ?? operator.subclass.name,
+        ) ??
+        operator.subclass.name,
     },
   }))
 

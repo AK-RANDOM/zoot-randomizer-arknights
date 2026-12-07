@@ -129,6 +129,11 @@ describe('account-dependent controls', () => {
     account.snapshot = snapshot
     expect(renderOptions()).toContain('<option value="account" selected="">Sync account outfits')
     expect(renderCurate()).toContain('<option value="accountState" selected="">Account State')
-    expect(renderPicker()).toContain('Account equipped')
+    const picker = renderPicker()
+    expect(picker).not.toContain('Account equipped')
+    expect(picker).toMatch(
+      /pool-appearance-tile is-selected[^]*?pool-appearance-equipped[^]*?Test outfit/,
+    )
+    expect(picker).toContain('Owned')
   })
 })

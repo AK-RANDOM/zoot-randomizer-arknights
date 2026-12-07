@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultConstraints } from '../../shared/constraints'
 import type { Operator, OperatorClass, OperatorRarity } from '../../shared/operator'
+import type { ImportedArknightsAccount } from '../../shared/arknightsAccount'
 import {
   collapseAllPoolGroups,
   comparePoolGroups,
@@ -63,6 +64,52 @@ describe('Pool view regressions', () => {
         .sort((left, right) => comparePoolOperators(left, right, 'releaseDate', constraints))
         .map(({ id }) => id),
     ).toEqual(['guard-five', 'vanguard-six', 'caster-six'])
+  })
+
+  it('puts progression above rarity, then keeps existing tie-breakers and unowned operators last', () => {
+    const operators = [
+      operator('unleveled-six', 'Alpha', 6, 'Vanguard', '2020-01-01'),
+      operator('elite-one', 'Bravo', 6, 'Vanguard', '2020-01-01'),
+      operator('elite-two-low', 'Charlie', 4, 'Guard', '2020-01-01'),
+      operator('elite-two-high', 'Delta', 4, 'Guard', '2020-01-01'),
+      operator('elite-two-high-six', 'Echo', 6, 'Caster', '2020-01-01'),
+      operator('unowned-six', 'Foxtrot', 6, 'Vanguard', '2020-01-01'),
+    ]
+    const account: ImportedArknightsAccount = {
+      schemaVersion: 1,
+      server: 'en',
+      fetchedAt: '2026-12-07T00:00:00Z',
+      ownedSkinIds: [],
+      operators: [
+        { operatorId: 'unleveled-six', elite: 0, level: 1 },
+        { operatorId: 'elite-one', elite: 1, level: 80 },
+        { operatorId: 'elite-two-low', elite: 2, level: 1 },
+        { operatorId: 'elite-two-high', elite: 2, level: 60 },
+        {
+          operatorId: 'base-form',
+          elite: 0,
+          level: 1,
+          forms: [{ formId: 'elite-two-high-six', elite: 2, level: 60 }],
+        },
+      ],
+    }
+    expect(
+      [...operators]
+        .sort((a, b) => comparePoolOperators(a, b, 'default', constraints, account))
+        .map((o) => o.id),
+    ).toEqual([
+      'elite-two-high-six',
+      'elite-two-high',
+      'elite-two-low',
+      'elite-one',
+      'unleveled-six',
+      'unowned-six',
+    ])
+    expect(
+      [...operators]
+        .sort((a, b) => comparePoolOperators(a, b, 'alphabetical', constraints, account))
+        .map((o) => o.name),
+    ).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'])
   })
 
   it('orders grouped views in both ascending and descending directions', () => {

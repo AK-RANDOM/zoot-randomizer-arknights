@@ -91,6 +91,11 @@
 .is-opening__squad-details {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  max-height: 348px;
+  contain: size;
+  min-height: 0;
+  overflow: hidden;
   padding: 12px;
   border: 1px solid var(--theme-line, #2c2c31);
   border-radius: 5px;
@@ -121,9 +126,9 @@
 .is-opening__squad-art {
   display: grid;
   place-items: center;
-  height: 280px;
+  min-height: 0;
   overflow: hidden;
-  flex: 0 0 280px;
+  flex: 1 1 226.8px;
   background: radial-gradient(ellipse, #29292f, transparent 70%);
 }
 .is-opening__squad-art img {
@@ -133,9 +138,20 @@
   object-fit: contain;
 }
 .is-opening__squad-description {
+  flex: 0 0 83.2px;
+  min-height: 0;
+  margin: 12px 0 0;
+  overflow-y: auto;
+  scrollbar-width: none;
   color: #a9a9b2;
   font-size: 0.8rem;
   line-height: 1.5;
+}
+.is-opening__squad-description > span {
+  display: block;
+}
+.is-opening__squad-description::-webkit-scrollbar {
+  display: none;
 }
 .is-opening__voucher-picker .release-date-field {
   text-transform: none;
@@ -313,39 +329,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-}
-.is-opening__class-picker .is-opening__class-option {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  min-height: 44px;
-  padding: 0;
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  border-radius: var(--operator-card-radius, 4px);
-  background: var(--stronghold-inset, #171719);
-}
-.is-opening__class-picker .is-opening__class-option:hover {
-  background: var(--stronghold-control, #202024);
-}
-.is-opening__class-picker .is-opening__class-thumbnail {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 42px;
-  height: 42px;
-  padding: 3px;
-  border: 0;
-  border-right: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  border-radius: 0;
-  background: rgba(0, 0, 0, 0.75);
-  box-shadow: none;
-}
-.is-opening__class-thumbnail img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
 }
 .is-opening__voucher-image {
   position: absolute;
@@ -530,8 +513,19 @@
     justify-self: center;
   }
   .is-opening__squad-art {
-    height: 180px;
-    flex-basis: 180px;
+    height: 162px;
+    flex-grow: 0;
+    flex-basis: 162px;
+  }
+  .is-opening__squad-details {
+    height: auto;
+    max-height: none;
+    contain: none;
+    overflow: visible;
+  }
+  .is-opening__squad-description {
+    flex: none;
+    overflow: visible;
   }
   .is-opening__squad,
   .is-opening__recruitment {

@@ -82,14 +82,29 @@ function PoolPanel({
     const entries = [...map.entries()].map(([label, operators]) => [
       label,
       [...operators].sort((left, right) =>
-        comparePoolOperators(left, right, operatorSort, constraints),
+        comparePoolOperators(
+          left,
+          right,
+          operatorSort,
+          constraints,
+          preferences.showAccountProgression ? importedAccount : null,
+        ),
       ),
     ])
     if (groupBy === 'none') return entries
     return entries.sort((left, right) =>
       comparePoolGroups(left, right, groupBy, constraints, groupDirection),
     )
-  }, [constraints, dataset, displayed, groupBy, groupDirection, importedAccount, operatorSort])
+  }, [
+    constraints,
+    dataset,
+    displayed,
+    groupBy,
+    groupDirection,
+    importedAccount,
+    operatorSort,
+    preferences.showAccountProgression,
+  ])
   const visibleIds = groups
     .filter(([label]) => groupBy === 'none' || !collapsedGroups.has(label))
     .flatMap(([, operators]) => operators.map((operator) => operator.id))
@@ -292,6 +307,8 @@ function PoolPanel({
                         key={operator.id}
                         operator={operator}
                         included={!excludedIds.has(operator.id)}
+                        importedAccount={importedAccount}
+                        showAccountProgression={preferences.showAccountProgression}
                         metadataRegion={preferences.metadataRegion}
                         appearanceChoice={appearanceChoice}
                         appearanceRandomSeed={preferences.appearanceRandomSeed}

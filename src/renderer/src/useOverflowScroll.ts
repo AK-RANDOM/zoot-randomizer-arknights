@@ -5,6 +5,7 @@ import { observeNearViewport } from './viewportVisibility'
 export default function useOverflowScroll<Viewport extends HTMLElement>(
   value: string,
   enabled = true,
+  axis: 'horizontal' | 'vertical' = 'horizontal',
 ) {
   const viewportRef = useRef<Viewport>(null)
   const textRef = useRef<HTMLSpanElement>(null)
@@ -24,7 +25,12 @@ export default function useOverflowScroll<Viewport extends HTMLElement>(
     const read = (): (() => void) | undefined => {
       const nextDistance = reducedMotion.matches
         ? 0
-        : Math.max(0, text.scrollWidth - viewport.clientWidth)
+        : Math.max(
+            0,
+            axis === 'vertical'
+              ? text.scrollHeight - viewport.clientHeight
+              : text.scrollWidth - viewport.clientWidth,
+          )
       if (nextDistance === distance) return
       return () => {
         distance = nextDistance
@@ -33,8 +39,9 @@ export default function useOverflowScroll<Viewport extends HTMLElement>(
 
         const travelMs = (distance / pixelsPerSecond) * 1000
         const duration = 2 * (pauseMs + travelMs)
-        const start = 'translateX(0)'
-        const end = `translateX(-${distance}px)`
+        const transform = axis === 'vertical' ? 'translateY' : 'translateX'
+        const start = `${transform}(0)`
+        const end = `${transform}(-${distance}px)`
         animation = text.animate(
           [
             { transform: start, offset: 0 },
@@ -81,7 +88,7 @@ export default function useOverflowScroll<Viewport extends HTMLElement>(
       cancelMeasurement?.()
       animation?.cancel()
     }
-  }, [value, enabled])
+  }, [value, enabled, axis])
 
   return { viewportRef, textRef }
 }

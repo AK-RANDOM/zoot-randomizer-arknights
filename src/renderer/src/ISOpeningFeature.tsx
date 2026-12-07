@@ -40,6 +40,7 @@ import OperatorCard from './OperatorCard'
 import OperatorSelector, { type OperatorSelectorOption } from './OperatorSelector'
 import ClassIcon from './ClassIcon'
 import ClassPickerOption from './ClassPickerOption'
+import useOverflowScroll from './useOverflowScroll'
 import EventSelectorDropdown from './EventSelectorDropdown'
 import SquadShareButton from './SquadShareButton'
 import './ISOpeningFeature.css'
@@ -127,6 +128,11 @@ export default function ISOpeningFeature({
   if (!history.current) history.current = new ISOpeningSquadHistoryRecorder(saveSquadHistoryEntry)
   const [picker, setPicker] = useState<{ kind: 'class' | 'operator'; slot: number } | null>(null)
   const squad = theme.squads.find((value) => value.id === squadId) ?? leader
+  const squadDescription = useOverflowScroll<HTMLParagraphElement>(
+    squad.description,
+    true,
+    'vertical',
+  )
   const pool = isOpeningPool(operators)
   const current = selected.map((op) =>
     op && pool.some((candidate) => candidate.id === op.id) ? op : null,
@@ -134,7 +140,7 @@ export default function ISOpeningFeature({
   const randomVouchers = voucherSetId === IS_RANDOM_VOUCHER_SET_ID
   const classes = randomVouchers ? voucherChoices : IS_VOUCHER_CLASSES[voucherSetId]
   const canRandomize = ready && classes.every(Boolean)
-  const canRandomizeAll = ready && (!randomVouchers || (canRandomize && keptVouchers))
+  const canRandomizeAll = ready && (!randomVouchers || !keptVouchers || canRandomize)
   const costs = isOpeningSelectionCosts(current, theme, squad, voucherSetId, difficultyLevel)
   const spent = costs.reduce((sum, cost) => sum + cost, 0)
   const budget = startingHope + squad.hopeBonus
@@ -689,7 +695,13 @@ export default function ISOpeningFeature({
             <div className="is-opening__squad-art">
               <GameArt key={squad.id} src={isSquadArtUrl(squad)} alt={squad.name} />
             </div>
-            <p className="is-opening__squad-description">{squad.description}</p>
+            <p
+              ref={squadDescription.viewportRef}
+              className="is-opening__squad-description"
+              tabIndex={0}
+            >
+              <span ref={squadDescription.textRef}>{squad.description}</span>
+            </p>
           </div>
           <div className="draft-operator-actions is-opening__choice-actions is-opening__control-box">
             <KeepButton

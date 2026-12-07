@@ -1,0 +1,46 @@
+.class-picker-option.operator-selector-option {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: var(--operator-card-radius, 4px);
+  background: var(--stronghold-inset, #171719);
+  text-align: left;
+}
+.class-picker-option:hover {
+  background: var(--stronghold-control, #202024);
+}
+.class-picker-option .class-picker-thumbnail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
+  padding: 2px;
+  border: 0;
+  border-right: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.75);
+  box-shadow: none;
+}
+.class-picker-option .class-picker-thumbnail--subclass {
+  padding: 6px;
+}
+.class-picker-option .class-picker-thumbnail > img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  flex: 0 1 auto;
+  object-fit: contain;
+  object-position: center;
+  filter: brightness(0) invert(1);
+}

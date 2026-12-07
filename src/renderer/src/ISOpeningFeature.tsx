@@ -39,6 +39,7 @@ import {
 import OperatorCard from './OperatorCard'
 import OperatorSelector, { type OperatorSelectorOption } from './OperatorSelector'
 import ClassIcon from './ClassIcon'
+import ClassPickerOption from './ClassPickerOption'
 import EventSelectorDropdown from './EventSelectorDropdown'
 import SquadShareButton from './SquadShareButton'
 import './ISOpeningFeature.css'
@@ -953,9 +954,10 @@ export default function ISOpeningFeature({
             {picker.kind === 'class' ? (
               <div className="slot-editor-section is-opening__class-picker">
                 {operatorClasses.map((value) => (
-                  <button
+                  <ClassPickerOption
                     className="operator-selector-option is-opening__class-option"
                     key={value}
+                    operatorClass={value}
                     aria-label={value}
                     type="button"
                     onClick={() => {
@@ -969,12 +971,7 @@ export default function ISOpeningFeature({
                       setPicker(null)
                       onError(null)
                     }}
-                  >
-                    <ClassIcon operatorClass={value} className="is-opening__class-thumbnail" />
-                    <span className="operator-selector-copy">
-                      <strong>{value}</strong>
-                    </span>
-                  </button>
+                  />
                 ))}
               </div>
             ) : (

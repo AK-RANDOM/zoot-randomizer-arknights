@@ -16,7 +16,7 @@ import {
   regionalFilterDataset,
   type FactionNode,
 } from '../../shared/operatorFilterCatalog'
-import ClassIcon from './ClassIcon'
+import ClassPickerOption from './ClassPickerOption'
 import { FactionIcon, SubclassIcon } from './FilterAssetIcon'
 import './OperatorFilters.css'
 
@@ -275,19 +275,19 @@ export default function OperatorFilters({
             const enabledCount = subclasses.filter(({ id }) => !excludedSubclasses.has(id)).length
             const classLabel = dataset.classLabels?.[operatorClass] ?? operatorClass
             return (
-              <button
+              <ClassPickerOption
                 key={operatorClass}
+                operatorClass={operatorClass}
+                label={classLabel}
                 type="button"
                 className={`operator-filter-class-tab${selectedClass === operatorClass ? ' is-active' : ''}`}
                 aria-selected={selectedClass === operatorClass}
                 onClick={() => setSelectedClass(operatorClass)}
               >
-                <ClassIcon operatorClass={operatorClass} className="operator-filter-class-icon" />
-                <span>{classLabel}</span>
                 <small>
                   {enabledCount}/{subclasses.length}
                 </small>
-              </button>
+              </ClassPickerOption>
             )
           })}
         </div>
@@ -316,8 +316,12 @@ export default function OperatorFilters({
               {selectedSubclasses.map((subclass) => {
                 const enabled = !excludedSubclasses.has(subclass.id)
                 return (
-                  <button
+                  <ClassPickerOption
                     key={subclass.id}
+                    operatorClass={selectedClass}
+                    label={subclass.name}
+                    icon={<SubclassIcon id={subclass.id} />}
+                    title={subclass.name}
                     type="button"
                     className={`operator-filter-subclass-tile${enabled ? ' is-enabled' : ''}`}
                     aria-pressed={enabled}
@@ -333,10 +337,7 @@ export default function OperatorFilters({
                         },
                       }))
                     }
-                  >
-                    <SubclassIcon id={subclass.id} className="operator-filter-subclass-icon" />
-                    <span>{subclass.name}</span>
-                  </button>
+                  />
                 )
               })}
             </div>

@@ -126,15 +126,6 @@
   box-shadow: none;
 }
 
-/* Outfit choices are square artwork previews rather than full operator cards. */
-.pool-appearance-dialog[data-rarity] .pool-appearance-avatar {
-  box-sizing: border-box;
-  border: 1px solid var(--line, rgba(255, 255, 255, 0.12));
-  border-bottom: 3px solid var(--rarity-border-color);
-  border-radius: var(--operator-card-radius, 4px);
-  background: color-mix(in srgb, var(--rarity-color) 8%, var(--stronghold-inset, #171719));
-}
-
 /* Unavailable and unresolved slots share the alternate card's neutral frame. */
 .app-shell .squad-grid .disabled-slot,
 .app-shell .garrison-unresolved-slot {

@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import {
-  importedAccountOperatorState,
-  importedAccountOwnsSkin,
-} from '../../shared/arknightsAccountReconciliation'
+import { importedAccountOwnsSkin } from '../../shared/arknightsAccountReconciliation'
 import type { ReleaseServer } from '../../shared/operator'
 import { skinDisplayName, skinAvailableInRegion } from '../../shared/skinMetadata'
 import { appearanceChoiceForOperator, resolveAccountAppearance } from './operatorAppearance'
+import MiniOperatorCard from './MiniOperatorCard'
 
 const AMIYA_CASTER_ID = 'char_002_amiya'
 const AMIYA_E2_DEFAULT_FORM_IDS = new Set(['char_1001_amiya2', 'char_1037_amiya3'])
@@ -147,43 +145,38 @@ export function randomOutfitChoice(
   ]
   return choices[Math.floor(random() * choices.length)]
 }
-function accountChoiceDescription(operator, accountResolution, preferences) {
-  if (!accountResolution.equippedSkinId) return 'No equipped skin ID · uses E2 fallback'
-  if (!accountResolution.recognized) {
-    return `Unknown locally: ${accountResolution.equippedSkinId} · uses E2 fallback`
-  }
-  if (accountResolution.choice === 'e1' || accountResolution.choice === 'e2') {
-    return `${accountResolution.choice.toUpperCase()} from imported account`
-  }
-  if (accountResolution.choice?.startsWith('skin:')) {
-    const skinId = accountResolution.choice.slice(5)
-    const skin = operator.skins?.find((candidate) => candidate.id === skinId)
-    if (skin) return `${skinDisplayName(skin, preferences.gameLocale)} · imported equipped skin`
-  }
-  return 'Uses E2 fallback'
+function AppearanceArt({ operator, selected, children }) {
+  return (
+    <span className="pool-appearance-art mini-operator-card-host" data-rarity={operator.rarity}>
+      <MiniOperatorCard operator={operator} artwork={children} />
+      {selected && (
+        <span className="pool-appearance-equipped" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m5 12 4 4L19 6" />
+          </svg>
+        </span>
+      )}
+    </span>
+  )
 }
 function AppearancePicker({ operator, preferences, importedAccount, onChoose, onClose }) {
   const savedChoice = appearanceChoiceForOperator(preferences, operator.id)
-  const selected = savedChoice === 'account' && !importedAccount ? 'e2' : savedChoice
+  const selected =
+    savedChoice === 'account'
+      ? (resolveAccountAppearance(operator, importedAccount, preferences.metadataRegion).choice ??
+        'e2')
+      : savedChoice
   const defaultArts = operator.defaultArts ?? []
   const outfits = (operator.skins ?? [])
     .filter((skin) => !skin.isDefault && skinAvailableInRegion(skin, preferences.metadataRegion))
     .sort(compareSkinsByRelease)
-  const accountState = importedAccount
-    ? importedAccountOperatorState(importedAccount, operator.id)
-    : null
-  const accountResolution = resolveAccountAppearance(
-    operator,
-    importedAccount,
-    preferences.metadataRegion,
-  )
-  const accountChoice = accountState
-    ? {
-        choice: 'account',
-        label: 'Account equipped',
-        description: accountChoiceDescription(operator, accountResolution, preferences),
-      }
-    : null
   return (
     <div className="pool-appearance-backdrop" role="presentation" onMouseDown={onClose}>
       <div
@@ -203,19 +196,6 @@ function AppearancePicker({ operator, preferences, importedAccount, onChoose, on
             Close
           </button>
         </div>
-        {accountChoice && (
-          <section className="pool-appearance-section" aria-labelledby="pool-account-art-heading">
-            <h4 id="pool-account-art-heading">Imported account</h4>
-            <button
-              type="button"
-              className={`pool-appearance-account${selected === accountChoice.choice ? ' is-selected' : ''}`}
-              onClick={() => onChoose(accountChoice.choice)}
-            >
-              <strong>{accountChoice.label}</strong>
-              <span>{accountChoice.description}</span>
-            </button>
-          </section>
-        )}
         <section className="pool-appearance-section" aria-labelledby="pool-default-art-heading">
           <h4 id="pool-default-art-heading">Default Art</h4>
           <div className="pool-appearance-grid pool-appearance-grid--default">
@@ -228,9 +208,12 @@ function AppearancePicker({ operator, preferences, importedAccount, onChoose, on
                       key={art.id}
                       type="button"
                       className={`pool-appearance-tile${selected === choice ? ' is-selected' : ''}`}
+                      aria-pressed={selected === choice}
                       onClick={() => onChoose(choice)}
                     >
-                      <AppearanceAvatar avatarId={art.avatarId} fallbackLabel={displayLabel} />
+                      <AppearanceArt operator={operator} selected={selected === choice}>
+                        <AppearanceAvatar avatarId={art.avatarId} fallbackLabel={displayLabel} />
+                      </AppearanceArt>
                       <span className="pool-appearance-tile__copy">
                         <strong>{displayLabel}</strong>
                       </span>
@@ -243,9 +226,12 @@ function AppearancePicker({ operator, preferences, importedAccount, onChoose, on
                       key={choice}
                       type="button"
                       className={`pool-appearance-tile${selected === choice ? ' is-selected' : ''}`}
+                      aria-pressed={selected === choice}
                       onClick={() => onChoose(choice)}
                     >
-                      <PromotionChoiceAvatar operatorId={operator.id} promotionArt={choice} />
+                      <AppearanceArt operator={operator} selected={selected === choice}>
+                        <PromotionChoiceAvatar operatorId={operator.id} promotionArt={choice} />
+                      </AppearanceArt>
                       <span className="pool-appearance-tile__copy">
                         <strong>{choice === 'e1' ? 'Elite 1' : 'Elite 2'}</strong>
                       </span>
@@ -254,9 +240,9 @@ function AppearancePicker({ operator, preferences, importedAccount, onChoose, on
                 )}
           </div>
         </section>
-        <section className="pool-appearance-section" aria-labelledby="pool-outfits-heading">
-          <h4 id="pool-outfits-heading">Outfits</h4>
-          {outfits.length > 0 ? (
+        {outfits.length > 0 && (
+          <section className="pool-appearance-section" aria-labelledby="pool-outfits-heading">
+            <h4 id="pool-outfits-heading">Outfits</h4>
             <div className="pool-appearance-grid pool-appearance-grid--skins">
               {outfits.map((skin) => {
                 const choice = `skin:${skin.id}`
@@ -265,13 +251,16 @@ function AppearancePicker({ operator, preferences, importedAccount, onChoose, on
                     key={skin.id}
                     type="button"
                     className={`pool-appearance-tile${selected === choice ? ' is-selected' : ''}`}
+                    aria-pressed={selected === choice}
                     onClick={() => onChoose(choice)}
                   >
-                    <OutfitChoiceAvatar
-                      operatorId={operator.id}
-                      skinId={skin.id}
-                      fallbackLabel="?"
-                    />
+                    <AppearanceArt operator={operator} selected={selected === choice}>
+                      <OutfitChoiceAvatar
+                        operatorId={operator.id}
+                        skinId={skin.id}
+                        fallbackLabel="?"
+                      />
+                    </AppearanceArt>
                     <span className="pool-appearance-tile__copy">
                       <ScrollingOutfitName text={skinDisplayName(skin, preferences.gameLocale)} />
                       {importedAccount && (
@@ -292,10 +281,8 @@ function AppearancePicker({ operator, preferences, importedAccount, onChoose, on
                 )
               })}
             </div>
-          ) : (
-            <p className="pool-appearance-empty">No alternate outfits available.</p>
-          )}
-        </section>
+          </section>
+        )}
         <button
           type="button"
           className="pool-appearance-random"

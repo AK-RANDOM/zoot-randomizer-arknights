@@ -7,6 +7,7 @@ import type { ImportedArknightsAccount } from '../../shared/arknightsAccount'
 import { importedAccountOperatorState } from '../../shared/arknightsAccountReconciliation'
 import { resolveAppearanceChoice } from './operatorAppearance'
 import MiniOperatorCard from './MiniOperatorCard'
+import OperatorEliteLevel, { UnownedOperatorIndicator } from './OperatorEliteLevel'
 import useArtworkVisibility from './useArtworkVisibility'
 
 function PoolAvatar({ operator, choice, randomSeed, accountAppearance, metadataRegion }) {
@@ -107,13 +108,32 @@ function groupLabel(
       return 'All operators'
   }
 }
-export function compareDefaultOperators(left: Operator, right: Operator): number {
+export function compareDefaultOperators(
+  left: Operator,
+  right: Operator,
+  importedAccount: ImportedArknightsAccount | null = null,
+): number {
+  if (importedAccount) {
+    const leftProgress = importedAccountOperatorState(importedAccount, left.id)
+    const rightProgress = importedAccountOperatorState(importedAccount, right.id)
+    const eliteDifference = (rightProgress?.elite ?? -1) - (leftProgress?.elite ?? -1)
+    if (eliteDifference !== 0) return eliteDifference
+    const levelDifference = (rightProgress?.level ?? 0) - (leftProgress?.level ?? 0)
+    if (levelDifference !== 0) return levelDifference
+  }
   if (left.rarity !== right.rarity) return right.rarity - left.rarity
   const classDifference = operatorClasses.indexOf(left.class) - operatorClasses.indexOf(right.class)
   if (classDifference !== 0) return classDifference
   return left.name.localeCompare(right.name)
 }
-function comparePoolOperators(left, right, sort, constraints) {
+function comparePoolOperators(
+  left,
+  right,
+  sort,
+  constraints,
+  importedAccount: ImportedArknightsAccount | null = null,
+) {
+  if (sort === 'default') return compareDefaultOperators(left, right, importedAccount)
   if (sort === 'alphabetical') return left.name.localeCompare(right.name)
   if (sort === 'releaseDate') {
     const leftDate = left.release[constraints.release.server].date
@@ -158,6 +178,8 @@ function OperatorEntry({
   appearanceChoice,
   appearanceRandomSeed,
   accountAppearance,
+  importedAccount,
+  showAccountProgression,
   metadataRegion,
   appearanceName,
   onToggle,
@@ -166,6 +188,10 @@ function OperatorEntry({
   const { ref: entryRef, handlers: touchActions } = useTouchCardActions<HTMLDivElement>()
 
   const stateLabel = included ? 'Included' : 'Excluded'
+  const progression =
+    showAccountProgression && importedAccount
+      ? importedAccountOperatorState(importedAccount, operator.id)
+      : null
   const commonProps = {
     type: 'button' as const,
     'aria-pressed': included,
@@ -190,6 +216,15 @@ function OperatorEntry({
         className={`pool-entry pool-entry--image mini-operator-card-host${included ? '' : ' is-excluded'}`}
       >
         <MiniOperatorCard operator={operator} artwork={avatar} />
+        {showAccountProgression && importedAccount && (
+          <span className={`operator-card__account-progression${progression ? '' : ' is-unowned'}`}>
+            {progression ? (
+              <OperatorEliteLevel elite={progression.elite} level={progression.level} />
+            ) : (
+              <UnownedOperatorIndicator iconOnly />
+            )}
+          </span>
+        )}
       </button>
       <div className="pool-card-actions">
         <button

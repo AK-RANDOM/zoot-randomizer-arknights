@@ -8,11 +8,11 @@ const poolPanelSource = [
 ].join('\n')
 
 describe('Issue #78 M5 account appearance UI', () => {
-  it('exposes explicit account-equipped mode without silently overriding user artwork', () => {
-    expect(poolPanelSource).toContain('Account equipped')
-    expect(poolPanelSource).not.toContain('Account data is advisory')
-    expect(poolPanelSource).not.toContain('explicit artwork choice wins unless you select')
-    expect(poolPanelSource).toContain("choice: 'account'")
+  it('marks the equipped art directly without a separate imported-account section', () => {
+    expect(poolPanelSource).not.toContain('pool-account-art-heading')
+    expect(poolPanelSource).toContain("savedChoice === 'account'")
+    expect(poolPanelSource).toContain('resolveAccountAppearance')
+    expect(poolPanelSource).toContain('aria-pressed={selected === choice}')
   })
 
   it('shows imported owned and unowned skin state without inferring ownership from equipped state', () => {
